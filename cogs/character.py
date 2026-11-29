@@ -154,10 +154,10 @@ class CharacterCommands(commands.Cog):
     async def move(self, ctx: ApplicationContext):
 
         character = await Character.load(ctx.channel_id)
-        assert character is not None, "huh"
+        assert character is not None
 
         origin_loc = await Location.load(character.data.location_id)
-        assert origin_loc is not None, "wha"
+        assert origin_loc is not None
 
         if not await origin_loc.outlet_routes:
             return await send_message(
@@ -169,7 +169,7 @@ class CharacterCommands(commands.Cog):
             character.data.location_id, 
             character.data.roleplay_id,
             undirected = False,
-            radius = 999)
+            radius = None)
 
         embed, file = await UserEmbeds.move.where_to(
             loc_data = origin_loc.data, 

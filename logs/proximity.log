@@ -3653,3 +3653,287 @@
 11/27/26 | 23:35:00 [DEBUG] Main Logger: Logger set up.
 11/27/26 | 23:35:00 [INFO] Main Logger: Running program.
 11/27/26 | 23:35:03 [INFO] Main: Prox (Dev) woke up in 3.85 seconds.
+11/28/26 | 00:43:36 [DEBUG] UI: Logger set up.
+11/28/26 | 00:43:36 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 00:43:36 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 00:43:36 [DEBUG] Main: Logger set up.
+11/28/26 | 00:43:37 [DEBUG] Relayable: Logger set up.
+11/28/26 | 00:43:37 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 00:43:37 [DEBUG] Location: Logger set up.
+11/28/26 | 00:43:37 [DEBUG] Character: Logger set up.
+11/28/26 | 00:43:37 [DEBUG] Main Logger: Logger set up.
+11/28/26 | 00:43:37 [INFO] Main Logger: Running program.
+11/28/26 | 00:43:40 [INFO] Main: Prox (Dev) woke up in 4.02 seconds.
+11/28/26 | 01:37:32 [DEBUG] UI: Logger set up.
+11/28/26 | 01:37:32 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 01:37:32 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 01:37:32 [DEBUG] Main: Logger set up.
+11/28/26 | 01:37:33 [DEBUG] Relayable: Logger set up.
+11/28/26 | 01:37:33 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 01:37:33 [DEBUG] Location: Logger set up.
+11/28/26 | 01:37:33 [DEBUG] Character: Logger set up.
+11/28/26 | 01:37:33 [DEBUG] Main Logger: Logger set up.
+11/28/26 | 01:37:33 [INFO] Main Logger: Running program.
+11/28/26 | 01:37:36 [INFO] Main: Prox (Dev) woke up in 4.00 seconds.
+11/28/26 | 01:42:56 [DEBUG] UI: Logger set up.
+11/28/26 | 01:42:56 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 01:42:56 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 01:42:56 [DEBUG] Main: Logger set up.
+11/28/26 | 01:43:12 [DEBUG] UI: Logger set up.
+11/28/26 | 01:43:12 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 01:43:12 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 01:43:12 [DEBUG] Main: Logger set up.
+11/28/26 | 01:43:32 [DEBUG] UI: Logger set up.
+11/28/26 | 01:43:32 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 01:43:32 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 01:43:32 [DEBUG] Main: Logger set up.
+11/28/26 | 01:44:27 [DEBUG] UI: Logger set up.
+11/28/26 | 01:44:27 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 01:44:27 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 01:44:27 [DEBUG] Main: Logger set up.
+11/28/26 | 01:44:28 [DEBUG] Relayable: Logger set up.
+11/28/26 | 01:44:28 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 01:44:28 [DEBUG] Location: Logger set up.
+11/28/26 | 01:44:28 [DEBUG] Character: Logger set up.
+11/28/26 | 01:44:28 [DEBUG] Main Logger: Logger set up.
+11/28/26 | 01:44:28 [INFO] Main Logger: Running program.
+11/28/26 | 01:44:31 [INFO] Main: Prox (Dev) woke up in 3.99 seconds.
+11/28/26 | 01:49:27 [DEBUG] UI: Logger set up.
+11/28/26 | 01:49:27 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 01:49:27 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 01:49:27 [DEBUG] Main: Logger set up.
+11/28/26 | 01:49:27 [DEBUG] Relayable: Logger set up.
+11/28/26 | 01:49:27 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 01:49:27 [DEBUG] Location: Logger set up.
+11/28/26 | 01:49:27 [DEBUG] Character: Logger set up.
+11/28/26 | 01:49:27 [DEBUG] Main Logger: Logger set up.
+11/28/26 | 01:49:27 [INFO] Main Logger: Running program.
+11/28/26 | 01:49:30 [INFO] Main: Prox (Dev) woke up in 3.73 seconds.
+11/28/26 | 01:50:31 [DEBUG] UI: Logger set up.
+11/28/26 | 01:50:31 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 01:50:31 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 01:50:31 [DEBUG] Main: Logger set up.
+11/28/26 | 01:50:32 [DEBUG] Relayable: Logger set up.
+11/28/26 | 01:50:32 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 01:50:32 [DEBUG] Location: Logger set up.
+11/28/26 | 01:50:32 [DEBUG] Character: Logger set up.
+11/28/26 | 01:50:32 [DEBUG] Main Logger: Logger set up.
+11/28/26 | 01:50:32 [INFO] Main Logger: Running program.
+11/28/26 | 01:50:35 [INFO] Main: Prox (Dev) woke up in 4.10 seconds.
+11/28/26 | 01:52:03 [DEBUG] UI: Logger set up.
+11/28/26 | 01:52:03 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 01:52:03 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 01:52:03 [DEBUG] Main: Logger set up.
+11/28/26 | 01:52:04 [DEBUG] Relayable: Logger set up.
+11/28/26 | 01:52:04 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 01:52:04 [DEBUG] Location: Logger set up.
+11/28/26 | 01:52:04 [DEBUG] Character: Logger set up.
+11/28/26 | 01:52:04 [DEBUG] Main Logger: Logger set up.
+11/28/26 | 01:52:04 [INFO] Main Logger: Running program.
+11/28/26 | 01:52:07 [INFO] Main: Prox (Dev) woke up in 4.09 seconds.
+11/28/26 | 01:53:19 [DEBUG] UI: Logger set up.
+11/28/26 | 01:53:19 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 01:53:19 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 01:53:19 [DEBUG] Main: Logger set up.
+11/28/26 | 01:53:20 [DEBUG] Relayable: Logger set up.
+11/28/26 | 01:53:20 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 01:53:20 [DEBUG] Location: Logger set up.
+11/28/26 | 01:53:20 [DEBUG] Character: Logger set up.
+11/28/26 | 01:53:20 [DEBUG] Main Logger: Logger set up.
+11/28/26 | 01:53:20 [INFO] Main Logger: Running program.
+11/28/26 | 01:53:34 [DEBUG] UI: Logger set up.
+11/28/26 | 01:53:34 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 01:53:34 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 01:53:34 [DEBUG] Main: Logger set up.
+11/28/26 | 01:53:35 [DEBUG] Relayable: Logger set up.
+11/28/26 | 01:53:35 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 01:53:35 [DEBUG] Location: Logger set up.
+11/28/26 | 01:53:35 [DEBUG] Character: Logger set up.
+11/28/26 | 01:53:35 [DEBUG] Main Logger: Logger set up.
+11/28/26 | 01:53:35 [INFO] Main Logger: Running program.
+11/28/26 | 01:53:38 [INFO] Main: Prox (Dev) woke up in 3.74 seconds.
+11/28/26 | 01:58:38 [DEBUG] UI: Logger set up.
+11/28/26 | 01:58:38 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 01:58:38 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 01:58:38 [DEBUG] Main: Logger set up.
+11/28/26 | 01:58:39 [DEBUG] Relayable: Logger set up.
+11/28/26 | 01:58:39 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 01:58:39 [DEBUG] Location: Logger set up.
+11/28/26 | 01:58:39 [DEBUG] Character: Logger set up.
+11/28/26 | 01:58:43 [INFO] Main: Prox (Dev) woke up in 4.40 seconds.
+11/28/26 | 02:27:02 [DEBUG] UI: Logger set up.
+11/28/26 | 02:27:02 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 02:27:02 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 02:27:02 [DEBUG] Main: Logger set up.
+11/28/26 | 02:27:03 [DEBUG] Relayable: Logger set up.
+11/28/26 | 02:27:03 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 02:27:03 [DEBUG] Location: Logger set up.
+11/28/26 | 02:27:03 [DEBUG] Character: Logger set up.
+11/28/26 | 02:27:06 [INFO] Main: Prox (Dev) woke up in 3.85 seconds.
+11/28/26 | 02:58:30 [DEBUG] UI: Logger set up.
+11/28/26 | 02:58:30 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 02:58:30 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 02:58:30 [DEBUG] Main: Logger set up.
+11/28/26 | 02:58:31 [DEBUG] Relayable: Logger set up.
+11/28/26 | 02:58:31 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 02:58:31 [DEBUG] Location: Logger set up.
+11/28/26 | 02:58:31 [DEBUG] Character: Logger set up.
+11/28/26 | 02:58:34 [INFO] Main: Prox (Dev) woke up in 3.99 seconds.
+11/28/26 | 02:59:36 [DEBUG] UI: Logger set up.
+11/28/26 | 02:59:36 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 02:59:36 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 02:59:36 [DEBUG] Main: Logger set up.
+11/28/26 | 02:59:37 [DEBUG] Relayable: Logger set up.
+11/28/26 | 02:59:37 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 02:59:37 [DEBUG] Location: Logger set up.
+11/28/26 | 02:59:37 [DEBUG] Character: Logger set up.
+11/28/26 | 02:59:40 [INFO] Main: Prox (Dev) woke up in 3.98 seconds.
+11/28/26 | 03:06:49 [DEBUG] UI: Logger set up.
+11/28/26 | 03:06:49 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 03:06:49 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 03:06:49 [DEBUG] Main: Logger set up.
+11/28/26 | 03:06:51 [DEBUG] Relayable: Logger set up.
+11/28/26 | 03:06:51 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 03:06:51 [DEBUG] Location: Logger set up.
+11/28/26 | 03:06:51 [DEBUG] Character: Logger set up.
+11/28/26 | 03:06:54 [INFO] Main: Prox (Dev) woke up in 4.51 seconds.
+11/28/26 | 03:10:46 [DEBUG] UI: Logger set up.
+11/28/26 | 03:10:46 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 03:10:46 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 03:10:46 [DEBUG] Main: Logger set up.
+11/28/26 | 03:10:48 [DEBUG] Relayable: Logger set up.
+11/28/26 | 03:10:48 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 03:10:48 [DEBUG] Location: Logger set up.
+11/28/26 | 03:10:48 [DEBUG] Character: Logger set up.
+11/28/26 | 03:10:51 [INFO] Main: Prox (Dev) woke up in 4.63 seconds.
+11/28/26 | 03:11:23 [DEBUG] UI: Logger set up.
+11/28/26 | 03:11:23 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 03:11:23 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 03:11:23 [DEBUG] Main: Logger set up.
+11/28/26 | 03:11:24 [DEBUG] Relayable: Logger set up.
+11/28/26 | 03:11:24 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 03:11:24 [DEBUG] Location: Logger set up.
+11/28/26 | 03:11:24 [DEBUG] Character: Logger set up.
+11/28/26 | 03:11:27 [INFO] Main: Prox (Dev) woke up in 4.10 seconds.
+11/28/26 | 03:13:46 [DEBUG] UI: Logger set up.
+11/28/26 | 03:13:46 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 03:13:46 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 03:13:46 [DEBUG] Main: Logger set up.
+11/28/26 | 03:13:47 [DEBUG] Relayable: Logger set up.
+11/28/26 | 03:13:47 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 03:13:47 [DEBUG] Location: Logger set up.
+11/28/26 | 03:13:47 [DEBUG] Character: Logger set up.
+11/28/26 | 03:13:50 [INFO] Main: Prox (Dev) woke up in 4.01 seconds.
+11/28/26 | 03:14:09 [DEBUG] UI: Logger set up.
+11/28/26 | 03:14:09 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 03:14:09 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 03:14:09 [DEBUG] Main: Logger set up.
+11/28/26 | 03:14:10 [DEBUG] Relayable: Logger set up.
+11/28/26 | 03:14:10 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 03:14:10 [DEBUG] Location: Logger set up.
+11/28/26 | 03:14:10 [DEBUG] Character: Logger set up.
+11/28/26 | 03:14:13 [INFO] Main: Prox (Dev) woke up in 4.07 seconds.
+11/28/26 | 03:16:22 [DEBUG] UI: Logger set up.
+11/28/26 | 03:16:22 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 03:16:22 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 03:16:22 [DEBUG] Main: Logger set up.
+11/28/26 | 03:16:23 [DEBUG] Relayable: Logger set up.
+11/28/26 | 03:16:23 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 03:16:23 [DEBUG] Location: Logger set up.
+11/28/26 | 03:16:23 [DEBUG] Character: Logger set up.
+11/28/26 | 03:16:26 [INFO] Main: Prox (Dev) woke up in 4.10 seconds.
+11/28/26 | 03:19:27 [DEBUG] UI: Logger set up.
+11/28/26 | 03:19:27 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 03:19:27 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 03:19:27 [DEBUG] Main: Logger set up.
+11/28/26 | 03:19:29 [DEBUG] Relayable: Logger set up.
+11/28/26 | 03:19:29 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 03:19:29 [DEBUG] Location: Logger set up.
+11/28/26 | 03:19:29 [DEBUG] Character: Logger set up.
+11/28/26 | 03:19:32 [INFO] Main: Prox (Dev) woke up in 4.55 seconds.
+11/28/26 | 09:55:04 [DEBUG] UI: Logger set up.
+11/28/26 | 09:55:04 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 09:55:04 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 09:55:04 [DEBUG] Main: Logger set up.
+11/28/26 | 09:55:05 [DEBUG] Relayable: Logger set up.
+11/28/26 | 09:55:05 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 09:55:05 [DEBUG] Location: Logger set up.
+11/28/26 | 09:55:05 [DEBUG] Character: Logger set up.
+11/28/26 | 09:55:09 [INFO] Main: Prox (Dev) woke up in 4.93 seconds.
+11/28/26 | 10:21:24 [DEBUG] UI: Logger set up.
+11/28/26 | 10:21:24 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 10:21:24 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 10:21:24 [DEBUG] Main: Logger set up.
+11/28/26 | 10:21:25 [DEBUG] Relayable: Logger set up.
+11/28/26 | 10:21:25 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 10:21:25 [DEBUG] Location: Logger set up.
+11/28/26 | 10:21:25 [DEBUG] Character: Logger set up.
+11/28/26 | 10:21:30 [INFO] Main: Prox (Dev) woke up in 5.40 seconds.
+11/28/26 | 11:29:18 [DEBUG] UI: Logger set up.
+11/28/26 | 11:29:18 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 11:29:18 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 11:29:18 [DEBUG] Main: Logger set up.
+11/28/26 | 11:29:19 [DEBUG] Relayable: Logger set up.
+11/28/26 | 11:29:19 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 11:29:19 [DEBUG] Location: Logger set up.
+11/28/26 | 11:29:19 [DEBUG] Character: Logger set up.
+11/28/26 | 11:29:19 [DEBUG] Main Logger: Logger set up.
+11/28/26 | 11:29:19 [INFO] Main Logger: Running program.
+11/28/26 | 11:29:22 [INFO] Main: Prox (Dev) woke up in 3.96 seconds.
+11/28/26 | 11:31:56 [DEBUG] UI: Logger set up.
+11/28/26 | 11:31:56 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 11:31:56 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 11:31:56 [DEBUG] Main: Logger set up.
+11/28/26 | 11:31:57 [DEBUG] Relayable: Logger set up.
+11/28/26 | 11:31:57 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 11:31:57 [DEBUG] Location: Logger set up.
+11/28/26 | 11:31:57 [DEBUG] Character: Logger set up.
+11/28/26 | 11:32:00 [INFO] Main: Prox (Dev) woke up in 4.02 seconds.
+11/28/26 | 11:37:54 [DEBUG] UI: Logger set up.
+11/28/26 | 11:37:54 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 11:37:54 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 11:37:54 [DEBUG] Main: Logger set up.
+11/28/26 | 11:37:55 [DEBUG] Relayable: Logger set up.
+11/28/26 | 11:37:55 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 11:37:55 [DEBUG] Location: Logger set up.
+11/28/26 | 11:37:55 [DEBUG] Character: Logger set up.
+11/28/26 | 11:37:58 [DEBUG] UI: Logger set up.
+11/28/26 | 11:37:58 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 11:37:58 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 11:37:58 [DEBUG] Main: Logger set up.
+11/28/26 | 11:38:02 [DEBUG] UI: Logger set up.
+11/28/26 | 11:38:02 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 11:38:02 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 11:38:02 [DEBUG] Main: Logger set up.
+11/28/26 | 11:38:03 [DEBUG] Relayable: Logger set up.
+11/28/26 | 11:38:03 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 11:38:03 [DEBUG] Location: Logger set up.
+11/28/26 | 11:38:03 [DEBUG] Character: Logger set up.
+11/28/26 | 11:38:03 [DEBUG] Main Logger: Logger set up.
+11/28/26 | 11:38:03 [INFO] Main Logger: Running program.
+11/28/26 | 11:38:08 [DEBUG] UI: Logger set up.
+11/28/26 | 11:38:08 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 11:38:08 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 11:38:08 [DEBUG] Main: Logger set up.
+11/28/26 | 11:38:09 [DEBUG] Relayable: Logger set up.
+11/28/26 | 11:38:09 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 11:38:09 [DEBUG] Location: Logger set up.
+11/28/26 | 11:38:09 [DEBUG] Character: Logger set up.
+11/28/26 | 11:38:12 [INFO] Main: Prox (Dev) woke up in 4.15 seconds.
+11/28/26 | 13:44:15 [DEBUG] UI: Logger set up.
+11/28/26 | 13:44:15 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 13:44:15 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 13:44:15 [DEBUG] Main: Logger set up.
+11/28/26 | 13:44:16 [DEBUG] Relayable: Logger set up.
+11/28/26 | 13:44:16 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 13:44:16 [DEBUG] Location: Logger set up.
+11/28/26 | 13:44:16 [DEBUG] Character: Logger set up.
+11/28/26 | 13:44:20 [INFO] Main: Prox (Dev) woke up in 5.31 seconds.
+11/28/26 | 17:03:52 [DEBUG] UI: Logger set up.
+11/28/26 | 17:03:52 [DEBUG] Dialogue View: Logger set up.
+11/28/26 | 17:03:52 [DEBUG] Dialogue: Logger set up.
+11/28/26 | 17:03:52 [DEBUG] Main: Logger set up.
+11/28/26 | 17:03:53 [DEBUG] Relayable: Logger set up.
+11/28/26 | 17:03:53 [DEBUG] Roleplay: Logger set up.
+11/28/26 | 17:03:53 [DEBUG] Location: Logger set up.
+11/28/26 | 17:03:53 [DEBUG] Character: Logger set up.

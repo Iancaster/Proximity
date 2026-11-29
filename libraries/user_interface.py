@@ -1,24 +1,24 @@
 """Used for sending through Discord."""
 
-from aiohttp import ClientSession, ClientTimeout
 from typing import Callable, Any
 from io import BytesIO
 from enum import IntEnum
 from pathlib import Path
 from abc import ABC, abstractmethod
+from aiohttp import ClientSession, ClientTimeout
 
-from discord import ComponentType, Interaction, ChannelType, MISSING, \
-    HTTPException, TextChannel, Bot, SelectOption
+from discord import ComponentType, Interaction, ChannelType, \
+    HTTPException, TextChannel, Bot, SelectOption, NotFound, \
+    File, Embed, ButtonStyle, InputTextStyle
 from discord.ui import View, Select, Button as ButtonInput, Modal, InputText
 from discord.abc import GuildChannel
-from discord import File, Embed, ButtonStyle, InputTextStyle
 from discord.utils import get_or_fetch
 
 from config.cfg_parser import cfg
 from libraries.logger import get_logger
 from data.database_handler import _Unset, CommitResult
 
-#"Constants"
+# "Constants"
 NO_AVATAR_PFP = str(cfg("images", "no_pfp"))
 LOGO = str(cfg("images", "logo"))
 BAD_LINK = str(cfg("images", "bad_link"))
@@ -26,10 +26,8 @@ ASSETS_DIR = Path().cwd() / "assets"
 VALID_IMAGE_TYPES = [
     "image/png", 
     "image/jpeg", 
-    "image/jpg", 
-    "image/webp", 
-    "text/plain"] # I can't explain it but this image of Billy Bob proves the case
- # https://upload.wikimedia.org/wikipedia/commons/0/00/Billy_Bob_Thornton_2017_%28cropped%29.jpg
+    "image/gif", 
+    "image/webp"] 
 
 logger = get_logger("UI")
 
@@ -41,7 +39,6 @@ def set_bot(bot: Bot) -> None:
     return
 
 def get_bot() -> Bot:
-    global proximity
     assert proximity is not None, "Bot has not been initialized yet."
     return proximity
 
@@ -56,6 +53,7 @@ async def get_channel(channel_id: int | None | _Unset) -> GuildChannel | None:
     return await get_or_fetch(get_bot(), "channel", channel_id, default = None)
 
 class ImageSource(IntEnum):
+
     ASSET = 0
     URL = 1
     BYTES = 2
@@ -75,13 +73,13 @@ def text_embed(
     title: str = "No Title", 
     description: str = "No description.", 
     footer: str = "No footer.",
-    ) -> Embed:
+) -> Embed:
 
     embed = Embed(
         title = ellipticize(title, max_length = 256),
         description = ellipticize(description, max_length = 4096),
         color = 670869)
-    embed.set_footer(text = footer)
+    embed.set_footer(text = ellipticize(footer, max_length = 2048))
 
     return embed
 
@@ -93,8 +91,13 @@ async def _validate_url(url: str | None) -> bool:
     # forgive me
     try:
         async with ClientSession() as session:
-            async with session.head(url, timeout = ClientTimeout(5)) as response:
+            async with session.head(
+                url, 
+                timeout = ClientTimeout(5),
+                allow_redirects = True) as response:
+
                 content_type = response.headers.get("content-type") 
+
                 return content_type in VALID_IMAGE_TYPES
             
     except Exception:
@@ -108,7 +111,7 @@ async def image_embed(
     source: ImageSource = ImageSource.ASSET,
     asset_str: str | None = "avatar.png",
     asset_bytes: BytesIO | None = None,
-    ) -> tuple[Embed, File | None]:
+) -> tuple[Embed, File | None]:
 
     embed = text_embed(title, description, footer)
     file = None
@@ -123,7 +126,7 @@ async def image_embed(
         if asset_str in [LOGO, BAD_LINK, NO_AVATAR_PFP, "", None]:
             asset_str = ""
         elif not await _validate_url(asset_str):
-            asset_str = NO_AVATAR_PFP
+            asset_str = "bad_link.png"
 
         if asset_str:
             file = None
@@ -135,36 +138,36 @@ async def image_embed(
             raise ValueError("Forgot to pass in a byte image.")
         
         file = File(asset_bytes, filename = "image.png")
-        place_image(url = "attachment://image.png")  # pyright: ignore[reportCallIssue]
+        place_image(url = "attachment://image.png") # pyright: ignore[reportCallIssue]
         
     else:
 
         asset_path = ASSETS_DIR / (asset_str if asset_str is not None else "")
 
         if not asset_path.exists():
-            asset_str = "bad_link.png"
+            asset_str = str(ASSETS_DIR / "bad_link.png")
         else:
             asset_str = str(asset_path)
 
         file = File(asset_str, filename = "image.png")
-        place_image(url = "attachment://image.png")  # pyright: ignore[reportCallIssue]
+        place_image(url = "attachment://image.png") # pyright: ignore[reportCallIssue]
 
     return embed, file
 
-async def reference_validator(proposed_URL: str) -> CommitResult:
+async def reference_validator(proposed_url: str) -> CommitResult:
 
-    if proposed_URL == "":
+    if proposed_url == "":
         return CommitResult.NO_UPDATE
 
-    if not await _validate_url(proposed_URL):
+    if not await _validate_url(proposed_url):
         return CommitResult.FOREIGN_KEY_FAIL
 
     return CommitResult.SUCCESS
 
-def oxfordize(words: list, prefix: str = "", suffix: str = "") -> str:
+def oxfordize(words: list[str], prefix: str = "", suffix: str = "") -> str:
 
     if not words:
-        return "None."
+        return ""
 
     if len(words) == 1:
         return f"{prefix}{words[0]}{suffix}"
@@ -174,6 +177,113 @@ def oxfordize(words: list, prefix: str = "", suffix: str = "") -> str:
 
     return ", ".join(f"{prefix}{item}{suffix}" for item in words[:-1]) + \
         f", and {prefix}{words[-1]}{suffix}"
+
+def copy_file(file: File) -> File:
+
+    position = file.fp.tell()
+    file.fp.seek(0)
+    
+    try:
+        contents = file.fp.read()
+    finally:
+        file.fp.seek(position)
+
+    return File(
+        BytesIO(contents),
+        filename = file.filename or "attachment",
+        description = file.description,
+        spoiler = file.spoiler)
+
+async def send_message(
+    interaction: Interaction, 
+    embed: Embed | None = None, 
+    view: DialogueView | None = None, 
+    file: File | None = None, 
+    **options
+) -> None:
+    
+    if view is not None:
+        options["view"] = view
+
+    if embed is not None:
+        options["embed"] = embed
+
+    if file is not None:
+        options["file"] = file
+
+    if view is not None:
+        view.set_interaction(interaction)
+
+    if interaction.response.is_done():
+        options.pop("ephemeral", None)
+        await interaction.edit_original_response(**options)
+    else:
+        await interaction.response.send_message(**options)
+
+    return
+
+async def safe_send(
+    embed: Embed, 
+    channels: list[GuildChannel | int | None], 
+    silent: bool = True, 
+    **kwargs
+) -> None:
+
+    for chan in channels:
+
+        if isinstance(chan, int):
+            chan = await get_channel(chan)
+
+        if not isinstance(chan, TextChannel):
+            continue
+
+        try: 
+
+            if "file" in kwargs and kwargs["file"] is not None:
+                kwargs["file"] = copy_file(kwargs["file"])
+
+            await chan.send(embed = embed, silent = silent, **kwargs)
+
+        except HTTPException:
+            logger.warning(f"Failed to send message to channel {chan.id}.")
+
+    return
+
+async def safe_del_channel(
+    channel: GuildChannel | int | None,
+    reason: str
+) -> CommitResult:
+
+    if channel is None:
+        return CommitResult.NO_UPDATE
+
+    if isinstance(channel, int):
+        channel = await get_channel(channel)
+
+    if channel is None:
+        return CommitResult.ROW_MISSING
+
+    try:
+        await channel.delete(reason = reason)
+
+    except NotFound:
+        pass
+        
+    except HTTPException:
+        logger.warning(f"Failed to delete channel {channel.id}.")
+        return CommitResult.UNKNOWN_ERR
+
+    return CommitResult.SUCCESS
+
+async def safe_del_channels(
+    channels: list[GuildChannel | int | None],
+    reason: str
+) -> None:
+    
+    for chan in channels:
+        await safe_del_channel(chan, reason)
+
+    return
 
 class DialogueMixin(ABC):
 
@@ -207,29 +317,6 @@ class DialogueMixin(ABC):
 
         return
 
-class UserSelect(Select, DialogueMixin):
-    
-    def __init__(self, *, 
-        purpose: str = "", 
-        min_values: int = 1, 
-        max_values: int = 1, 
-        callback: Callable | None = None):
-        
-        plurality = "a user" if min_values == 1 else f"{max_values} users" 
-
-        Select.__init__(
-            self,
-            placeholder = f"Select {plurality}{purpose}.",
-            select_type = ComponentType.user_select,
-            min_values = min_values,
-            max_values = max_values)
-        DialogueMixin.__init__(self, field_name = purpose, callback_override = callback)
-            
-        return
-
-    def get_value(self) -> Any:
-        return self.values
-
 class Button(ButtonInput, DialogueMixin):
 
     def __init__(self, *, 
@@ -242,7 +329,7 @@ class Button(ButtonInput, DialogueMixin):
         self.preferred_style = preferred_style
         return
     
-    def refresh(self):
+    def refresh(self) -> None:
         self.style = ButtonStyle.secondary if self.disabled else self.preferred_style 
         return
     
@@ -270,7 +357,7 @@ class ChannelSelect(Select, DialogueMixin):
         return
     
     def get_value(self) -> Any:
-        return self.values[0].id if self.values is not None else None
+        return self.values[0].id if self.values else None
 
     def get_channel_ids(self) -> list[int]:
         return [val.id for val in self.values]
@@ -305,7 +392,7 @@ class TextSelect(Select, DialogueMixin):
         return
     
     def get_value(self) -> Any:
-        return self.values[0] if self.values is not None else None
+        return self.values[0] if self.values else None
     
     def is_valid(self) -> bool:
         selected_count = len(self.values) if self.values is not None else 0
@@ -359,7 +446,7 @@ class Popup(Modal):
         required: bool = True, 
         value: str | None = None,
         style: InputTextStyle = InputTextStyle.short
-        ) -> TextField:
+    ) -> TextField:
 
         text_field = TextField(
             label = label,
@@ -377,11 +464,6 @@ class Popup(Modal):
 class DialogueView(View):
 
     logger = get_logger("Dialogue View")
-
-    timeout_embed = text_embed(
-        "Timed out.",
-        "Interactions generally time out after thirty seconds of inactivity. Feel free to call the command again!",
-        "This message will self-destruct in five seconds. Five...four...")
 
     def __init__(self, *, timeout: float = 30):
     
@@ -402,10 +484,18 @@ class DialogueView(View):
 
     async def interaction_check(self, interaction: Interaction) -> bool:
         
-        if not interaction.user:
+        if interaction.user is None:
+            return False
+
+        if interaction.user.id != self.owner_id:
+            await send_message(
+                interaction, 
+                content = "Only the person who called this command" +
+                    " can respond to it, sorry!",
+                ephemeral = True)
             return False
         
-        return interaction.user.id == self.owner_id
+        return True
     
     async def on_timeout(self):
         
@@ -424,15 +514,17 @@ class DialogueView(View):
         
         return
 
-    async def refresh_children(self):
+    async def refresh_children(self) -> None:
 
         for child in self.children:  
 
             if not isinstance(child, DialogueMixin):
+
+                if self.original_interaction is None:
+                    continue
                 
-                self.logger.warning(f"Warning: child {child} does not implement" + 
-                    f" DialogueMixin in {self.original_interaction.guild_id}." +  # pyright: ignore[reportOptionalMemberAccess]
-                    f" for message {self.original_interaction.message.id}." +  # pyright: ignore[reportOptionalMemberAccess]
+                self.logger.warning(f"Child {child} does not implement" + 
+                    f" DialogueMixin in {self.original_interaction.guild_id}." +  
                     " Skipping refresh.")
                 
                 continue
@@ -484,8 +576,8 @@ class Dialogue:
             if self.current_file is not None:
                 options["file"] = self.current_file
 
-            if self.current_file in (MISSING, None):
-                options["attachments"] = []
+            #if self.current_file in (MISSING, None):
+            options["attachments"] = []
 
         await self.view.refresh_children()
 
@@ -521,7 +613,7 @@ class Dialogue:
 
         return button
 
-    def add_modal(self, popup: Modal, button: Button) -> None:
+    def add_modal(self, popup: Popup, button: Button) -> None:
 
         async def send_modal(interaction: Interaction):
             await self.view.refresh_children()
@@ -561,7 +653,6 @@ class Dialogue:
             max_values = max_values)
         
         self.view.add_item(channel_select)
-        channel_select.callback = self.refresh
         self.add_field(channel_select)
 
         return channel_select
@@ -623,87 +714,3 @@ class Dialogue:
     @property
     def is_valid(self) -> bool:
         return all(item.is_valid() for item in self.fields.values())
-
-async def send_message(
-    interaction: Interaction, 
-    embed: Embed | None = None, 
-    view: DialogueView | None = None, 
-    file: File | None = None, 
-    **options
-    ) -> None:
-    
-    if view is not None:
-        options["view"] = view
-
-    if embed is not None:
-        options["embed"] = embed
-
-    if file is not None:
-        options["file"] = file
-
-    if interaction.response.is_done():
-        options.pop("ephemeral", None)
-        await interaction.edit_original_response(**options)
-    else:
-        await interaction.response.send_message(**options)
-
-    if view is not None:
-        view.set_interaction(interaction)
-
-    return
-
-async def safe_send(
-    embed: Embed, 
-    channels: list[GuildChannel | int | None], 
-    silent: bool = True, 
-    **kwargs
-) -> None:
-
-    for chan in channels:
-
-        if isinstance(chan, int):
-            chan = await get_or_fetch(get_bot(), "channel", chan, default = None)
-
-        if not isinstance(chan, TextChannel):
-            continue
-
-        try: 
-            await chan.send(embed = embed, silent = silent, **kwargs)
-
-        except HTTPException:
-            logger.warning(f"Failed to send message to channel {chan.id}.")
-
-    return
-
-async def safe_del_channel(
-    channel: GuildChannel | int | None,
-    reason: str
-) -> CommitResult:
-
-    if channel is None:
-        return CommitResult.NO_UPDATE
-
-    if isinstance(channel, int):
-        channel = await get_channel(channel)
-
-    if channel is None:
-        return CommitResult.ROW_MISSING
-
-    try:
-        await channel.delete(reason = reason)
-        
-    except HTTPException:
-        logger.warning(f"Failed to delete channel {channel.id}.")
-        return CommitResult.UNKNOWN_ERR
-
-    return CommitResult.SUCCESS
-
-async def safe_del_channels(
-    channels: list[GuildChannel | int | None],
-    reason: str
-) -> None:
-    
-    for chan in channels:
-        await safe_del_channel(chan, reason)
-
-    return

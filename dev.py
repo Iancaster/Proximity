@@ -62,30 +62,13 @@ async def create_wedding_hall() -> Location | CommitResult:
 
 async def main() -> None:
 
-    print(Character.mumble("\"My, how the rain soothes the soul," \
-        " wouldn't you agree?\" I look out the window with a sober" \
-        " peace."))
-    
-    return
-
-    rp = await Roleplay.load(DEV_GUILD_ID)
-
-    if rp is None:
-        rp = await reset_test_server()
-        await create_wedding_hall()
-
-        assert not isinstance(rp, CommitResult), "ayo?"
-
-
-    #Image.open(data).show()
-
     logger.debug("Dev script concluded.")
 
     return
 
 if __name__ == "__main__":
     logger.info("Running program.")
-    set_post_ready(main)
+    set_post_ready(main) # pyright: ignore[reportArgumentType]
     run(main_main())
     logger.info("Execution concluded.")
     quit()

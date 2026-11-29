@@ -197,7 +197,8 @@ class Autonomous(commands.Cog):
             embed, file = await CharEmbeds.delete.auto(
                 character.data.name, 
                 character.data.reference)
-            return await rp.notify_log(embed, file)
+            await rp.notify_log(embed, file)
+            return
 
         location = await Location.load(channel.id)
         if location is None:
@@ -209,8 +210,8 @@ class Autonomous(commands.Cog):
             embed, file = await LocEmbeds.delete.auto(
                 location.data.name, 
                 location.data.reference)
-            return await rp.notify_log(embed, file)
-
+            await rp.notify_log(embed, file)
+            
         return
 
         replacement_channel = await Relayable.create_channel(

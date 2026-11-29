@@ -32,7 +32,8 @@ class CreateCommands(commands.Cog):
         checks = [in_prox_rp])
     async def location(self, ctx: ApplicationContext):
 
-        rp = await Roleplay.ensure_load(ctx.guild_id)
+        rp = await Roleplay.load(ctx.guild_id)
+        assert rp is not None
         
         if rp.data.location_limit is not None \
             and await rp.location_count >= rp.data.location_limit:

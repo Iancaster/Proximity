@@ -75,15 +75,20 @@ class ReviewCommands(commands.Cog):
 
                 nonlocal curr_dialogue, curr_location
 
+                name = curr_dialogue.fields["Name"].get_value()
                 url =  curr_dialogue.fields["Reference"].get_value()
                 url_result = await reference_validator(url)
                 if url_result != CommitResult.SUCCESS:
                     url = None
 
                 await curr_location.update(
-                    name = curr_dialogue.fields["Name"].get_value(),
+                    name = name,
                     description = curr_dialogue.fields["Description"].get_value(),
                     reference = url)
+
+                loc_channel = await curr_location.channel
+                if loc_channel is not None:
+                    await loc_channel.edit(name = name)
 
                 curr_dialogue = await review_location(curr_location, curr_dialogue)   
                 curr_dialogue.view.clear_items()

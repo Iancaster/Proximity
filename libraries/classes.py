@@ -3,6 +3,7 @@
 from io import BytesIO
 from datetime import datetime as dt
 from random import randint
+from typing import ClassVar, Self
 from networkx import DiGraph, ego_graph, draw_networkx_nodes, \
     draw_networkx_edges, shell_layout, draw_networkx_labels, shortest_path
 from matplotlib.pyplot import margins, gcf, tight_layout, \
@@ -18,10 +19,11 @@ from data.database_entries import (
     roleplay_repo, RoleplayData,
     location_repo, LocationData,
     character_repo, CharacterData,
-    route_repo, RouteData)
+    route_repo, RouteData,
+    Repository, EntryData, EntryType)
 from libraries.logger import get_logger, Lumberjack
 from libraries.user_interface import reference_validator, \
-    get_channel, get_bot, safe_del_channels, safe_send, \
+    get_channel, get_bot, safe_send, copy_file, \
     ellipticize, safe_del_channel, ASSETS_DIR
 from libraries.embed_templates import ErrorEmbeds
 
@@ -75,6 +77,7 @@ class Relayable:
     """Methods for manipulating channels that relay, like Locations and Character channels."""
 
     default_avatar_asset: str = "logo.png"    
+    logger = get_logger("Relayable")
 
     @staticmethod
     async def create_category(
@@ -116,7 +119,8 @@ class Relayable:
         db_result = await rp.update(**{category_type : category.id})
 
         if db_result != CommitResult.SUCCESS:
-            await safe_del_channels([category], \
+            await safe_del_channel(
+                channel = category,
                 reason = "Failed to update RP with new category.")
             return CommitResult.NO_UPDATE
         
@@ -158,18 +162,24 @@ class Relayable:
 
         try:
 
-            new_channel = await guild.create_text_channel( 
+            new_channel: TextChannel | None = await guild.create_text_channel( 
                 name = channel_name,
                 category = category,
-                reason = f"Requested by user for roleplay purposes.")
+                reason = "Requested by user for roleplay purposes.")
 
         except HTTPException:
             new_channel = None
 
-        if new_channel is not None:
-            await Relayable.create_webhook(new_channel)
+        if new_channel is None:
+            return CommitResult.NO_UPDATE
+        
+        webhook = await Relayable.create_webhook(new_channel)
 
-        return new_channel if new_channel is not None else CommitResult.NO_UPDATE
+        if webhook is None:
+            await safe_del_channel(new_channel, reason = "Could not establish webhook.")
+            return CommitResult.NO_UPDATE
+
+        return new_channel
 
     @staticmethod
     async def ensure_webhook(channel: TextChannel) -> Webhook:
@@ -179,7 +189,7 @@ class Relayable:
         if webhook is None:
             webhook = await Relayable.create_webhook(channel)
 
-        return webhook # pyright: ignore[reportReturnType]
+        return webhook
 
     @staticmethod
     async def find_webhook(channel: TextChannel) -> Webhook | None:
@@ -223,21 +233,6 @@ class Relayable:
             avatar = avatar,
             reason = "For use in roleplay.")
 
-    @staticmethod
-    def _copy_file(file: File) -> File:
-        position = file.fp.tell()
-        file.fp.seek(0)
-        try:
-            contents = file.fp.read()
-        finally:
-            file.fp.seek(position)
-
-        return File(
-            BytesIO(contents),
-            filename = file.filename or "attachment",
-            description = file.description,
-            spoiler = file.spoiler)
-
     @classmethod
     async def send_through_hook(cls, 
         channel: TextChannel, 
@@ -264,7 +259,7 @@ class Relayable:
         
         try:
             for source_file in ([file] if file is not None else []) + (files or []):
-                upload_files.append(cls._copy_file(source_file))
+                upload_files.append(copy_file(source_file))
 
             if upload_files:
                 message_details["files"] = upload_files
@@ -274,6 +269,8 @@ class Relayable:
                 allowed_mentions = AllowedMentions.none())
         
         except HTTPException:
+            cls.logger.error(f"Could not send message {message_details.__dict__}"
+                f" for channel {channel.name} in guild {channel.guild.name}.")
             return False
         
         finally:
@@ -282,7 +279,40 @@ class Relayable:
 
         return True
 
-class Roleplay:
+class RepoGetter[DataT: EntryData]:
+
+    repo_type: Repository[DataT]
+
+    def __init__(self, data: DataT):
+        self.data = data
+        return
+
+    @classmethod
+    async def _create(cls, data: DataT, *pk_values) -> Self | CommitResult:
+
+        result = await cls.repo_type.create(data)
+
+        if result != CommitResult.SUCCESS:
+            return result
+
+        fetch_result = await cls.repo_type.fetch(*pk_values)   
+
+        if isinstance(fetch_result, CommitResult):
+            return fetch_result
+
+        return cls(fetch_result)
+
+    @classmethod
+    async def _load(cls, *pk_values) -> Self | None:
+
+        fetch_result = await cls.repo_type.fetch(*pk_values)
+
+        if isinstance(fetch_result, CommitResult):
+            return None
+        
+        return cls(fetch_result)
+
+class Roleplay(RepoGetter[RoleplayData]):
     """Represents a guild (a.k.a. a server) that hosts a Prox roleplay."""
 
     _logger: Lumberjack = get_logger("Roleplay", console_level = 0)
@@ -292,30 +322,12 @@ class Roleplay:
         return
 
     @classmethod
-    async def create(cls, data: RoleplayData) -> Roleplay | CommitResult:
-
-        result = await roleplay_repo.create(data)
-
-        if result != CommitResult.SUCCESS:
-            return result
-
-        fetch_result = await roleplay_repo.fetch(data.roleplay_id)
-
-        if not isinstance(fetch_result, RoleplayData):
-            return CommitResult.UNKNOWN_ERR
-        
-        return cls(fetch_result)      
+    async def create(cls, data: RoleplayData) -> Self | CommitResult:
+        return await cls._create(data, data.roleplay_id)
 
     @classmethod
-    async def load(cls, roleplay_id: int) -> Roleplay | None:
-        fetch_result = await roleplay_repo.fetch(roleplay_id)
-        return cls(fetch_result) if isinstance(fetch_result, RoleplayData) else None
-
-    @classmethod
-    async def ensure_load(cls, roleplay_id: int) -> Roleplay:
-        fetch_result = await cls.load(roleplay_id)
-        assert fetch_result is not None
-        return fetch_result
+    async def load(cls, roleplay_id: int) -> Self | None:
+        return await cls._load(roleplay_id)
 
     async def update(self, 
         log_channel_id: int | None | _Unset = UNSET, 
@@ -332,7 +344,13 @@ class Roleplay:
 
         changed_values = {k : v for k, v in locals().items() if k != "self"}
         changed_values = {k : v for k, v in changed_values.items() if v != getattr(self.data, k) and v is not UNSET}
-
+        
+        guild = await get_or_fetch(
+            obj = get_bot(), 
+            attr = "guild", 
+            id = self.data.roleplay_id, 
+            default = None)
+        
         for channel_name in ("log_channel_id", "locations_cat", "characters_cat"):
 
             channel_id = changed_values.get(channel_name, UNSET)
@@ -345,18 +363,12 @@ class Roleplay:
             if channel is None:
                 del changed_values[channel_name]
                 continue
-
-            guild = await get_or_fetch(
-                obj = get_bot(), 
-                attr = "guild", 
-                id = self.data.roleplay_id, 
-                default = None)
             
             if guild is None or not channel.permissions_for(guild.me).send_messages: 
                 del changed_values[channel_name]
 
         if "reference" in changed_values and reference is not None:
-            url_result = await reference_validator(reference) # pyright: ignore[reportArgumentType]
+            url_result = await reference_validator(changed_values["reference"])
 
             if url_result != CommitResult.SUCCESS:
                 changed_values.pop("reference", None)
@@ -383,7 +395,8 @@ class Roleplay:
         embed: Embed, 
         file: File | None = None
     ) -> None:
-        return await safe_send(embed, [self.data.log_channel_id], silent = True, file = file)
+        await safe_send(embed, [self.data.log_channel_id], silent = True, file = file)
+        return
 
     @property
     async def location_count(self) -> int:
@@ -401,37 +414,21 @@ class Roleplay:
     async def characters(self) -> list[CharacterData]:
         return await character_repo.fetch_all("roleplay_id", self.data.roleplay_id)
 
-class Location:
+class Location(RepoGetter[LocationData]):
 
     _logger: Lumberjack = get_logger("Location", console_level = 0)
 
     def __init__(self, data: LocationData):
         self.data = data
-        self._channel: TextChannel | None = None
         return 
 
     @classmethod
-    async def create(cls, data: LocationData) -> Location | CommitResult:
-
-        rp_data = await roleplay_repo.fetch(data.roleplay_id)
-        if not isinstance(rp_data, RoleplayData):
-            return CommitResult.UNKNOWN_ERR
-        
-        result = await location_repo.create(data)
-        if result != CommitResult.SUCCESS:
-            return result
-
-        fetch_result = await location_repo.fetch(data.location_id)
-
-        if not isinstance(fetch_result, LocationData):
-            return fetch_result
-        
-        return cls(fetch_result)
+    async def create(cls, data: LocationData) -> Self | CommitResult:
+        return await cls._create(data, data.location_id)
 
     @classmethod
-    async def load(cls, location_id: int) -> Location | None:
-        fetch_result = await location_repo.fetch(location_id)
-        return cls(fetch_result) if isinstance(fetch_result, LocationData) else None
+    async def load(cls, location_id: int) -> Self | None:
+        return await cls._load(location_id)
 
     async def update(self, 
         name: str | None | _Unset = UNSET, 
@@ -449,7 +446,9 @@ class Location:
     async def delete(self) -> CommitResult:
         
         loc_channel = await get_channel(self.data.location_id)
-        del_result = await safe_del_channel(loc_channel, "Location deleted by user.")
+        del_result = await safe_del_channel(
+            channel = loc_channel, 
+            reason = "Location deleted by user.")
 
         if del_result == CommitResult.UNKNOWN_ERR:
             return CommitResult.UNKNOWN_ERR
@@ -457,18 +456,14 @@ class Location:
         db_result = await location_repo.delete(self.data.location_id)
 
         rp = await Roleplay.load(self.data.roleplay_id)
-
-        if rp is None:
-            
-            self._logger.warning(f"Could not find roleplay {self.data.roleplay_id}" + \
-                f" when deleting location {self.data.location_id}.")
-            
-            return db_result
+        assert rp is not None
  
         if await rp.location_count == 0:
 
             loc_category = await get_channel(rp.data.locations_cat)            
-            await safe_del_channel(loc_category, "No more locations remain in this RP.")
+            await safe_del_channel(
+                channel = loc_category, 
+                reason = "No more locations remain in this RP.")
 
             await rp.update(locations_cat = None)
         
@@ -478,7 +473,8 @@ class Location:
         embed: Embed, 
         file: File | None = None
     ) -> None:
-        return await safe_send(embed, [self.data.location_id], silent = True, file = file)
+        await safe_send(embed, [self.data.location_id], silent = True, file = file)
+        return
 
     # async def new_route(self, 
     #     to_location: Location, 
@@ -606,7 +602,7 @@ class Location:
                 continue
         
             await Relayable.send_through_hook(
-                channel = char_channel, # pyright: ignore[reportArgumentType]
+                channel = char_channel, 
                 avatar_url = avatar_url,
                 content = content,
                 username = username,
@@ -619,7 +615,6 @@ class Location:
     async def send_to_neighbors(self,
         avatar_url: str | None = None,
         content: str | None = None,
-        mumble: bool = True,
         username: str | None = None,
         embed: Embed | None = None,
         files: list[File] | None = None,
@@ -638,9 +633,9 @@ class Location:
                     continue
 
                 await Relayable.send_through_hook(
-                    channel = char_channel, # pyright: ignore[reportArgumentType]
+                    channel = char_channel, 
                     avatar_url = avatar_url,
-                    content = Character.mumble(content or "") if mumble else content,
+                    content = content,
                     username = username,
                     embed = embed,
                     files = files,
@@ -682,30 +677,30 @@ class Location:
     async def occupants(self) -> list[CharacterData]:
         return await character_repo.fetch_all("location_id", self.data.location_id)
 
-class Route:
+    @property
+    async def channel(self) -> TextChannel | None:
+
+        if self.data.location_id is None:
+            return None
+
+        channel = await get_channel(self.data.location_id)
+        assert isinstance(channel, TextChannel)
+
+        return channel
+
+class Route(RepoGetter[RouteData]):
 
     def __init__(self, data: RouteData):
         self.data = data
         return
 
     @classmethod
-    async def create(cls, data: RouteData) -> Route | CommitResult:
-        
-        result = await route_repo.create(data)
-        if result != CommitResult.SUCCESS:
-            return result
-
-        fetch_result = await route_repo.fetch(data.from_id, data.to_id)
-
-        if not isinstance(fetch_result, RouteData):
-            return fetch_result
-        
-        return cls(fetch_result)
+    async def create(cls, data: RouteData) -> Self | CommitResult:
+        return await cls._create(data, (data.from_id, data.to_id))
 
     @classmethod
-    async def load(cls, from_id: int, to_id: int) -> Route | None:
-        fetch_result = await route_repo.fetch(from_id, to_id)
-        return cls(fetch_result) if isinstance(fetch_result, RouteData) else None
+    async def load(cls, from_id: int, to_id: int) -> Self | None:
+        return await cls._load((from_id, to_id))
 
     async def delete(self) -> CommitResult:
         return await route_repo.delete(self.data.from_id, self.data.to_id)
@@ -789,7 +784,7 @@ class Route:
     # def ends(self) -> tuple[int, int]:
     #     return self.route_to.ends 
 
-class Character:
+class Character(RepoGetter[CharacterData]):
 
     _logger: Lumberjack = get_logger("Character", console_level = 0)
     
@@ -798,23 +793,12 @@ class Character:
         return
 
     @classmethod
-    async def create(cls, data: CharacterData) -> Character | CommitResult:
-        
-        result = await character_repo.create(data)
-        if result != CommitResult.SUCCESS:
-            return result
-
-        fetch_result = await character_repo.fetch(data.character_id)
-
-        if not isinstance(fetch_result, CharacterData):
-            return fetch_result
-        
-        return cls(fetch_result)
+    async def create(cls, data: CharacterData) -> Self | CommitResult:
+        return await cls._create(data, data.character_id)
 
     @classmethod
     async def load(cls, character_id: int) -> Character | None:
-        fetch_result = await character_repo.fetch(character_id)
-        return cls(fetch_result) if isinstance(fetch_result, CharacterData) else None
+        return await cls._load(character_id)
 
     async def update(self, 
         name: str | None | _Unset = UNSET, 
@@ -834,7 +818,9 @@ class Character:
     async def delete(self) -> CommitResult:
             
         char_channel = await get_channel(self.data.character_id)
-        del_result = await safe_del_channel(char_channel, "Character deleted by user.")
+        del_result = await safe_del_channel(
+            channel = char_channel, 
+            reason = "Character deleted by user.")
 
         if del_result == CommitResult.UNKNOWN_ERR:
             return CommitResult.UNKNOWN_ERR
@@ -842,18 +828,14 @@ class Character:
         db_result = await character_repo.delete(self.data.character_id)
 
         rp = await Roleplay.load(self.data.roleplay_id)
-
-        if rp is None:
-            
-            self._logger.warning(f"Could not find roleplay {self.data.roleplay_id}" + \
-                f" when deleting character {self.data.character_id}.")
-            
-            return db_result
+        assert rp is not None
 
         if await rp.character_count == 0:
             
             char_category = await get_channel(rp.data.characters_cat)            
-            await safe_del_channel(char_category, "No more characters remain in this RP.")
+            await safe_del_channel(
+                channel = char_category, 
+                reason = "No more characters remain in this RP.")
 
             await rp.update(characters_cat = None)
         
@@ -909,7 +891,7 @@ class Character:
 
         await location.send_to_neighbors(
             avatar_url = self.data.reference,
-            content = content,
+            content = self.mumble(content),
             username = f"{self.data.name}, from the direction of {location.data.name}...",
             embed = None,
             files = files,
@@ -918,7 +900,10 @@ class Character:
         return CommitResult.SUCCESS
 
     @staticmethod
-    def mumble(content: str) -> str:
+    def mumble(content: str | None) -> str:
+
+        if not content:
+            return "..."
 
         heard_window = 8
         lead = randint(0, 6)
@@ -942,6 +927,17 @@ class Character:
                 result.append(".")
 
         return "".join(result)
+
+    @property
+    async def channel(self) -> TextChannel | None:
+
+        if self.data.location_id is None:
+            return None
+
+        channel = await get_channel(self.data.location_id)
+        assert isinstance(channel, TextChannel)
+
+        return channel
 
 class GameWorld:
 
@@ -1001,7 +997,7 @@ class GameWorld:
         location_id: int,
         roleplay_id: int,
         undirected: bool, 
-        radius: int,
+        radius: float | None
     ) -> GameWorld:
 
         gw = cls()
@@ -1012,10 +1008,10 @@ class GameWorld:
         gw.graph = ego_graph(
             gw.compose(gw._loc_lookups, gw._route_lookups), 
             location_id, 
-            radius = radius, 
+            radius = radius, # pyright: ignore[reportArgumentType]
             undirected = undirected)
 
-        gw._loc_lookups = {loc_id : data for loc_id, data in gw._loc_lookups.items() \
+        gw._loc_lookups = {loc_id : data for loc_id, data in gw._loc_lookups.items() 
             if loc_id in gw.graph}
         gw._route_lookups = {r for r in gw._route_lookups if gw.graph.has_edge(*r)}
 
@@ -1065,10 +1061,10 @@ class GameWorld:
         axis("off")
 
         map_image = gcf()
-        bytesIO = BytesIO()
-        map_image.savefig(bytesIO, format = "png", dpi = 150)
-        bytesIO.seek(0)
+        bytes_IO = BytesIO()
+        map_image.savefig(bytes_IO, format = "png", dpi = 150)
+        bytes_IO.seek(0)
 
         close(fig = map_image)
 
-        return bytesIO
+        return bytes_IO

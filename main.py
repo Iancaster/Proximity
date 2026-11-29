@@ -4,7 +4,7 @@ from asyncio import run
 from time import time
 from dotenv import load_dotenv
 from os import environ
-from typing import Coroutine
+from typing import Coroutine, Any
 
 from discord import Bot, Game, Intents, ApplicationContext, CheckFailure, NotFound
 
@@ -28,7 +28,7 @@ load_dotenv()
 post_ready: Coroutine | None = None
 logger = get_logger("Main")
 
-def set_post_ready(coro: Coroutine):
+def set_post_ready(coro: Coroutine[Any, Any, None]):
     global post_ready
     post_ready = coro
     return

@@ -84,12 +84,13 @@ class RouteData:
     to_id: int
     roleplay_id: int
 
-EntryType = TypeVar("EntryType", RoleplayData, LocationData, CharacterData, RouteData)
+type EntryData = RoleplayData | LocationData | CharacterData | RouteData
+EntryType = TypeVar("EntryType", bound = EntryData)
 
-class Repository(Generic[EntryType]):
+class Repository[DataT: EntryData]:
 
     def __init__(self, 
-        model: Type[EntryType], 
+        model: type[DataT], 
         table_name: str, 
         primary_key: str | tuple[str, ...]):
 
@@ -102,7 +103,7 @@ class Repository(Generic[EntryType]):
     def _pk_where(self) -> str:
         return " AND ".join(f"{c} = ?" for c in self._primary_key)
 
-    async def fetch(self, *pk_values: int) -> EntryType | CommitResult:
+    async def fetch(self, *pk_values: int) -> DataT | CommitResult:
 
         db = await get_db()
         async with db.execute(
@@ -112,7 +113,7 @@ class Repository(Generic[EntryType]):
 
         return self._model(**row) if row else CommitResult.ROW_MISSING
 
-    async def fetch_all(self, col_name: str, value) -> list[EntryType]:
+    async def fetch_all(self, col_name: str, value) -> list[DataT]:
 
         db = await get_db()
         async with db.execute(
@@ -131,7 +132,7 @@ class Repository(Generic[EntryType]):
         ) as cur:
             return CommitResult.SUCCESS if await cur.fetchone() else CommitResult.ROW_MISSING
 
-    async def create(self, entry: EntryType) -> CommitResult:
+    async def create(self, entry: DataT) -> CommitResult:
 
         db = await get_db()
         data = {k: v for k, v in asdict(entry).items() if v is not None} 
@@ -182,7 +183,7 @@ class Repository(Generic[EntryType]):
         
         return CommitResult.SUCCESS if cur.rowcount else CommitResult.NO_UPDATE
 
-    async def apply(self, entry: EntryType, **changes) -> CommitResult:
+    async def apply(self, entry: DataT, **changes) -> CommitResult:
         """Persist `changes`; on success, mutate `entry` in place to match."""
 
         pk_values = tuple(getattr(entry, col) for col in self._primary_key)
