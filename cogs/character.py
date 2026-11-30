@@ -8,8 +8,9 @@
 #from networkx import DiGraph, ego_graph, compose, shortest_path
 
 from libraries.classes import Roleplay, Location, Route, \
-    Character, Relayable, GameWorld, \
-    in_text_channel, in_prox_rp, in_location, in_char_channel
+    Character, Relayable, GameWorld
+from libraries.command_checks import in_text_channel, \
+    in_prox_rp, in_location, in_char_channel
 from libraries.user_interface import Dialogue, send_message, \
     reference_validator, safe_send
 from data.database_entries import ( 

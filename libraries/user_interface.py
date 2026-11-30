@@ -26,8 +26,10 @@ ASSETS_DIR = Path().cwd() / "assets"
 VALID_IMAGE_TYPES = [
     "image/png", 
     "image/jpeg", 
+    "image/jpg",
     "image/gif", 
-    "image/webp"] 
+    "image/webp",
+    "text/plain"] 
 
 logger = get_logger("UI")
 
@@ -544,12 +546,12 @@ class Dialogue:
     def __init__(self, 
         starting_embed: Embed, 
         starting_file: File | None = None,
-        disable_timeout: bool = False):
+        timeout_duration: int | None = None):
 
         self.view: DialogueView = DialogueView()
 
-        if disable_timeout:
-            self.view.timeout = None
+        if timeout_duration:
+            self.view.timeout = timeout_duration
 
         self.fields: dict[str, DialogueMixin] = {}
 
@@ -598,6 +600,19 @@ class Dialogue:
                 
             except HTTPException:
                 pass
+
+        return
+
+    def show_terminal(self, 
+        embed: Embed, 
+        file: File | None = None, 
+        close: bool = True
+    ) -> None:
+
+        self.current_embed, self.current_file = embed, file
+        self.view.clear_items()
+        if close:
+            self.add_close()
 
         return
 

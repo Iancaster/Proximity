@@ -4,9 +4,9 @@ from discord import ApplicationContext, InteractionContextType, \
 from discord.ext import commands
 from discord.commands import SlashCommandGroup
 
-from libraries.classes import (in_text_channel, \
-    is_administrator, in_prox_rp, in_location, \
-    Roleplay, Location, Route, Character, Relayable)
+from libraries.classes import Roleplay, Location, Route, Character, Relayable
+from libraries.command_checks import in_text_channel, \
+    in_prox_rp, in_location
 from libraries.user_interface import Dialogue, Popup, \
     send_message, reference_validator, LOGO, safe_send
 from data.database_entries import ( 
@@ -24,7 +24,7 @@ class CreateCommands(commands.Cog):
         name = "create",
         description = "Create new Roleplays, Locations, Routes, and Characters-- in that order.",
         contexts = [InteractionContextType.guild],
-        checks = [in_text_channel, is_administrator])
+        checks = [in_text_channel])
 
     @create_group.command(
         name = "location", 
@@ -49,7 +49,7 @@ class CreateCommands(commands.Cog):
 
         embed = LocEmbeds.create.set_details() 
         
-        dialogue = Dialogue(embed, disable_timeout = True)
+        dialogue = Dialogue(embed, timeout_duration = 120)
         details_popup = Popup(title = "New location details")
 
         details_popup.add_text(
@@ -104,9 +104,7 @@ class CreateCommands(commands.Cog):
             if not isinstance(loc_channel, TextChannel):
 
                 embed = ErrorEmbeds.channel_creation_err()
-                dialogue.current_embed, dialogue.current_file = embed, None
-                dialogue.view.clear_items()
-                dialogue.add_close()
+                dialogue.show_terminal(embed)
                 return await dialogue.refresh(interaction)
 
             loc_data = LocationData(
@@ -116,12 +114,10 @@ class CreateCommands(commands.Cog):
                 description = dialogue.fields["Description"].get_value(),
                 reference = reference_url)
 
-            dialogue.view.clear_items()
-            dialogue.current_embed, dialogue.current_file = \
-                await LocEmbeds.create.user(
-                    description = loc_data.description,
-                    reference = reference_url)
-            dialogue.add_close()
+            embed, file = await LocEmbeds.create.user(
+                description = loc_data.description,
+                reference = reference_url)
+            dialogue.show_terminal(embed, file)
             await dialogue.refresh(interaction)
 
             location = await Location.create(loc_data)  
@@ -175,16 +171,14 @@ class CreateCommands(commands.Cog):
 
             if not neighbors:
 
-                dialogue.current_embed = ErrorEmbeds.no_locs_selected()
-                dialogue.view.clear_items()
+                dialogue.show_terminal(ErrorEmbeds.no_locs_selected())
                 return await dialogue.refresh(interaction)
 
             existing_routes = [end for route in await location.connections for end in (route.to_id, route.from_id)]
             neighbors = [n for n in neighbors if n.location_id not in existing_routes]
 
             if not neighbors:
-                dialogue.current_embed = RouteEmbeds.create.no_new_neighbors()
-                dialogue.view.clear_items()
+                dialogue.show_terminal(RouteEmbeds.create.no_new_neighbors())
                 return await dialogue.refresh(interaction)
 
             for neigh in neighbors:
@@ -227,8 +221,7 @@ class CreateCommands(commands.Cog):
                 neighbors,
                 curr_dir)
 
-            dialogue.current_embed = embed
-            dialogue.view.clear_items()
+            dialogue.show_terminal(embed)
             return await dialogue.refresh(interaction)
             
         dialogue.add_channel_select(
@@ -241,9 +234,8 @@ class CreateCommands(commands.Cog):
         async def cycle_direction(interaction: Interaction):
             nonlocal curr_dir
             all_dirs = list(dir_to_recip.keys())
-            next_dir_index = all_dirs.index(curr_dir) + 1
-            curr_dir = all_dirs[next_dir_index] if \
-                next_dir_index <= len(all_dirs) else all_dirs[0] 
+            next_dir_index = (all_dirs.index(curr_dir) + 1) % len(all_dirs)
+            curr_dir = all_dirs[next_dir_index]
             dialogue.current_embed = RouteEmbeds.create.set_neighbors(curr_dir)
             return await dialogue.refresh(interaction)
         
@@ -264,6 +256,130 @@ class CreateCommands(commands.Cog):
             ephemeral = True)
 
     @create_group.command(
+        name = "character",
+        description = "Create a new Character for a player and/or host to roleplay.",
+        checks = [in_prox_rp, in_location])
+    async def character(self, ctx: ApplicationContext):
+
+        rp = await Roleplay.load(ctx.guild_id)
+        assert rp is not None
+
+        location = await Location.load(ctx.channel_id)
+        assert location is not None
+
+        if await rp.character_count >= rp.data.character_limit:
+
+            embed = CharEmbeds.create.hit_limit(
+                character_limit = rp.data.character_limit,
+                end_date = rp.data.subscription_end)
+
+            return await send_message(
+                ctx.interaction,
+                embed,
+                ephemeral = True)
+
+        dialogue = Dialogue(
+            CharEmbeds.create.set_details(), 
+            timeout_duration = 120)
+        details_popup = Popup(title = "New Character details")
+
+        details_popup.add_text(
+            label = "Name",
+            placeholder = "What should the Character be named?",
+            min_length = 1,
+            max_length = 100)
+
+        details_popup.add_text(
+            label = "Description",
+            placeholder = "What do they look like? How do they carry themselves?",
+            min_length = 0,
+            max_length = 300,
+            required = False,
+            style = InputTextStyle.paragraph)
+
+        details_popup.add_text(
+            label = "Reference photo URL",
+            placeholder = "Right click an Imgur image and select 'Copy Link'.",
+            min_length = 1,
+            max_length = 300,
+            required = False,
+            style = InputTextStyle.paragraph)
+
+        details_button = dialogue.add_button(
+            label = "Set Character details",
+            style = ButtonStyle.blurple)
+        dialogue.add_modal(details_popup, details_button)
+
+        async def submit(interaction: Interaction):
+
+            await interaction.response.defer()
+
+            char_name = dialogue.fields["Name"].get_value()
+            reference_url = dialogue.fields["Reference photo URL"].get_value()
+            
+            url_result = await reference_validator(reference_url)
+            if url_result != CommitResult.SUCCESS:
+                reference_url = None
+
+            char_channel = await Relayable.create_channel(
+                channel_name = char_name,
+                guild_id = interaction.guild_id, # pyright: ignore[reportArgumentType]
+                is_location = False)
+
+            if not isinstance(char_channel, TextChannel):
+
+                embed = ErrorEmbeds.channel_creation_err()
+                dialogue.show_terminal(embed)
+                return await dialogue.refresh(interaction)
+
+            char_data = CharacterData(
+                character_id = char_channel.id,
+                location_id = location.data.location_id,
+                roleplay_id = char_channel.guild.id,
+                name = char_name,
+                description = dialogue.fields["Description"].get_value(),
+                reference = reference_url)
+
+            embed, file = await CharEmbeds.create.user(char_data, location.data)
+            dialogue.show_terminal(embed, file)
+            await dialogue.refresh(interaction)
+
+            character = await Character.create(char_data)
+            if not isinstance(character, Character):
+                return
+
+            await rp.notify_log( 
+                *await CharEmbeds.create.log(
+                    char_data, 
+                    location.data))
+
+            embed, file = await CharEmbeds.create.channel(
+                char_mention = char_data.char_mention,
+                loc_mention = location.data.char_mention,
+                char_reference = char_data.reference,
+                char_desc = char_data.description)
+            
+            return await safe_send(
+                embed,
+                [char_data.character_id],
+                silent = True,
+                file = file)
+
+        submit_button = dialogue.add_button(
+            label = "Submit",
+            style = ButtonStyle.success)
+        submit_button.callback = submit
+        submit_button.should_disable = lambda : not dialogue.is_valid
+        dialogue.add_close()
+
+        await dialogue.view.refresh_children()
+        return await send_message(
+            ctx.interaction,
+            dialogue.current_embed,
+            dialogue.view,
+            ephemeral = True)
+
+    @create_group.command(
             name = "roleplay", 
             description = "Make this server a new Proximity roleplay!")
     async def roleplay(self, ctx: ApplicationContext):
@@ -277,7 +393,7 @@ class CreateCommands(commands.Cog):
             
         embed = RoleplayEmbeds.create.set_initial_details()
         
-        dialogue = Dialogue(embed, disable_timeout = True)
+        dialogue = Dialogue(embed, timeout_duration = 120)
 
         dialogue.add_channel_select(
             label = "Logging", 
@@ -347,9 +463,9 @@ class CreateCommands(commands.Cog):
                 rp_data.reference)
             await rp.notify_log(embed, file)
             
-            dialogue.current_embed, dialogue.current_file = \
-                await RoleplayEmbeds.create.user(rp_data.reference, url_result)
-            dialogue.view.clear_items()
+            embed, file = await RoleplayEmbeds.create.user(
+                rp_data.reference, url_result)
+            dialogue.show_terminal(embed, file)
             return await dialogue.refresh(interaction)
 
         submit_button = dialogue.add_button(label = "Submit", style = ButtonStyle.success)

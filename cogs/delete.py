@@ -1,18 +1,19 @@
 
 
 
-from discord import ApplicationContext, Interaction, InteractionContextType, ButtonStyle
+from discord import ApplicationContext, Interaction, \
+    InteractionContextType, ButtonStyle
 from discord.ext import commands
 from discord.commands import SlashCommandGroup
 
-from libraries.embed_templates import RoleplayEmbeds, LocEmbeds
-from libraries.classes import Roleplay, Location, \
-    in_text_channel, is_administrator, in_prox_rp
+from libraries.embed_templates import RoleplayEmbeds, LocEmbeds, CharEmbeds
+from libraries.classes import Roleplay, Location, Character
+from libraries.command_checks import in_prox_rp, in_char_channel, \
+    in_location
 from data.database_entries import (
     roleplay_repo, RoleplayData,
     location_repo, LocationData)
-from libraries.user_interface import Dialogue, ImageSource, \
-    text_embed, send_message, LOGO
+from libraries.user_interface import Dialogue, send_message, LOGO
 
 class DeleteCommands(commands.Cog):
 
@@ -21,92 +22,6 @@ class DeleteCommands(commands.Cog):
         description = "Get rid of Locations, Routes, or Characters. Or the RP itself.",
         contexts = [InteractionContextType.guild],
         checks = [in_prox_rp])
-
-    @delete_group.command(name = "location", description = "Delete a location.")
-    async def location(self, ctx: ApplicationContext):
-
-        rp = await Roleplay.load(ctx.guild_id)
-        assert rp is not None
- 
-        async def delete_location(interaction: Interaction):
-
-            assert location is not None
-
-            if await location.occupant_count != 0:
-
-                dialogue.current_embed = LocEmbeds.delete.blocked(location.data.mention)
-                dialogue.view.clear_items()
-                dialogue.add_close()
-                return await dialogue.refresh(interaction)
-                
-            if interaction.channel_id == location.data.location_id:
-                await interaction.respond("Sure thing!", ephemeral = True)
-
-            await location.delete()
-            embed, file = await LocEmbeds.delete.log(
-                location.data.name,
-                location.data.reference)
-            await rp.notify_log(embed, file)
-
-            if interaction.channel_id != location.data.location_id:
-
-                embed, file = \
-                    await LocEmbeds.delete.user(
-                        location.data.name, 
-                        location.data.reference)                    
-                dialogue.current_embed, dialogue.current_file = embed, file
-                dialogue.view.clear_items()
-                await dialogue.refresh(interaction)
-
-            return
-
-        location = await Location.load(ctx.channel_id)
-
-        if location is not None:
-
-            embed = LocEmbeds.delete.confirmation(location.data.mention)
-            dialogue = Dialogue(embed) 
-            submit_button = dialogue.add_button("Delete this location", ButtonStyle.danger)
-            submit_button.callback = delete_location
-            
-        else:
-            
-            embed = LocEmbeds.delete.selection()
-            dialogue = Dialogue(embed) 
-
-            channel_select = dialogue.add_channel_select(
-                label = "Select a location to delete.",
-                purpose = "Location choice",
-                placeholder = "#the-castle",
-                min_values = 1)
-            
-            submit_button = dialogue.add_button("Delete selected location", ButtonStyle.danger)
-
-            async def select(interaction: Interaction):
-                nonlocal location
-                
-                proposal = await Location.load(channel_select.values[0].id)
-                if proposal is not None:
-                    location = proposal
-                    await delete_location(interaction)
-                else:
-                    await dialogue.refresh(interaction)
-
-                return 
-            
-            submit_button.callback = select
-
-            location_ids = [loc_data.location_id for loc_data in await rp.locations]
-            submit_button.should_disable = (lambda : not channel_select.is_valid() or 
-                channel_select.values[0].id not in location_ids)
-            submit_button.disabled = True
-
-        dialogue.add_close()
-        return await send_message(
-            ctx.interaction, 
-            embed, 
-            dialogue.view, 
-            ephemeral = True)
 
     # @delete_group.command(name = 'path', description = 'Seperate two or more places.')
     # async def path(self, ctx: ApplicationContext, given_place: Option(str, description = 'Which place to start from?', name = 'place', autocomplete = complete_places, required = False)):
@@ -257,120 +172,6 @@ class DeleteCommands(commands.Cog):
 
     # 	return
 
-    # @delete_group.command(name = 'character', description = 'Delete a character.')
-    # async def character(self, ctx: ApplicationContext, given_character: Option(str, description = 'Which character?', name = 'character', autocomplete = complete_characters, required = False)):
-
-    # 	await ctx.defer(ephemeral = True)
-
-    # 	GD = GuildData(ctx.guild_id, load_places = True, load_characters = True)
-    # 	CM = ChannelManager(GD = GD)
-
-    # 	async def delete_characters(condemned_characters: dict):
-
-    # 		async def confirm_delete(interaction: Interaction):
-
-    # 			await loading(interaction)
-
-    # 			nonlocal condemned_characters
-
-    # 			for character_ID in condemned_characters.keys():
-
-    # 				character_channel = await get_or_fetch(interaction.guild, 'channel', character_ID, default = None)
-    # 				if character_channel:
-    # 					await character_channel.delete()
-    # 					await remove_speaker(character_channel)
-    # 				else:
-    # 					await GD.delete_character(character_ID)
-    # 					await GD.save()
-    # 					direct_listeners.pop(character_ID)
-    # 					indirect_listeners.pop(character_ID)
-    # 					sleep(.5)
-
-    # 			if not GD.characters:
-    # 				category = get(interaction.guild.categories, name = 'characters')
-    # 				if category:
-    # 					await category.delete()
-
-    # 			description = f'Deleted {await format_characters(condemned_characters.values())}.' + \
-    # 				"\n• Deleted their channel(s)." + \
-    # 				"\n• Removed them as occupants." + \
-    # 				"\n• Notified nearby characters.*"
-
-    # 			embed, _ = await mbd(
-    # 				'Cleared out.',
-    # 				description,
-    # 				'*Unless you already deleted their channel before this.')
-    # 			if interaction.channel.id not in condemned_characters:
-    # 				await interaction.followup.edit_message(
-    # 				message_id = interaction.message.id,
-    # 				embed = embed,
-    # 				view = None)
-    # 			return
-
-    # 		view = DialogueView()
-    # 		await view.add_confirm(confirm_delete)
-    # 		await view.add_cancel()
-
-    # 		description = "This command will do the following to" + \
-    # 			f" {await format_channels(condemned_characters.keys())}:" + \
-    # 			"\n• Delete their character channel(s).\n• Remove them as" + \
-    # 			" an occupant in the place they're in." + \
-    # 			"\n\nIt will **not**:\n• Delete their messages." + \
-    # 			"\n• Prevent you from recreating them later."
-
-    # 		embed, _ = await mbd(
-    # 			'Confirm deletion?',
-    # 			description,
-    # 			'Nearby characters will notice their disappearance.')
-    # 		await send_message(ctx.respond, embed, view, ephemeral = True)
-    # 		return
-
-    # 	async def select_menu():
-
-    # 		description = 'You can delete a character four ways:' + \
-    # 			'\n• Call this command inside of a character channel.' + \
-    # 			'\n• Do `/delete character character-name`.' + \
-    # 			'\n• Delete the **#character-channel** itself.' + \
-    # 			'\n• Select one or more characters from the dropdown below.'
-
-    # 		async def refresh():
-
-    # 			nonlocal description
-
-    # 			if view.character_select.values and not view.characters():
-    # 				description = 'Because you have more characters than can' + \
-    # 					' fit in a Text dropdown, this uses a Channel dropdown.' + \
-    # 					" It's almost the same, just choose the character channels" + \
-    # 					' instead of the character names. Non-character channels' + \
-    # 					' get ignored.'
-
-    # 			embed, _ = await mbd(
-    # 				'Delete character(s)?',
-    # 				description,
-    # 				"This will only select them, you'll be asked if you want to delete them for sure after this.")
-    # 			return embed, None
-
-    # 		def checks():
-    # 			return not view.characters()
-
-    # 		async def submit_characters(interaction: Interaction):
-    # 			await ctx.delete()
-    # 			await delete_characters(view.characters())
-    # 			return
-
-    # 		view = DialogueView()
-    # 		await view.add_characters(GD.characters, callback = submit_characters)
-    # 		await view.add_cancel()
-    # 		embed, _ = await refresh()
-    # 		await send_message(ctx.respond, embed, view)
-
-    # 		return
-
-    # 	if result := await CM.identify_character_channel(ctx, select_menu, given_character):
-    # 		await delete_characters(result)
-
-    # 	return
-
     @delete_group.command(
         name = "roleplay", 
         description = "Delete all RP data and channels. Use with caution.")
@@ -385,9 +186,9 @@ class DeleteCommands(commands.Cog):
             embed, file = await RoleplayEmbeds.delete.log(rp.data.reference)
             await rp.notify_log(embed, file)
 
-            dialogue.current_embed, dialogue.current_file = \
-                await RoleplayEmbeds.delete.user(rp.data.name, rp.data.reference)
-            dialogue.view.clear_items()
+            embed, file = await RoleplayEmbeds.delete.user(
+                rp.data.name, rp.data.reference)
+            dialogue.show_terminal(embed, file)
             return await dialogue.refresh(interaction)
 
         embed = RoleplayEmbeds.delete.confirm_delete()
@@ -401,6 +202,82 @@ class DeleteCommands(commands.Cog):
             ctx.interaction, 
             embed, 
             dialogue.view, 
+            ephemeral = True)
+
+    @delete_group.command(
+        name = "location", 
+        description = "Delete a location.",
+        checks = [in_location])
+    async def location(self, ctx: ApplicationContext):
+
+        rp = await Roleplay.load(ctx.guild_id)
+        assert rp is not None
+        
+        location = await Location.load(ctx.channel_id)
+        assert location is not None
+
+        async def delete_location(interaction: Interaction):
+
+            if await location.occupant_count != 0:
+
+                dialogue.show_terminal(
+                    LocEmbeds.delete.blocked(location.data.mention))
+                return await dialogue.refresh(interaction)
+
+            await interaction.respond("Sure thing!", ephemeral = True)
+
+            await location.delete()
+            embed, file = await LocEmbeds.delete.log(
+                location.data.name,
+                location.data.reference)
+            return await rp.notify_log(embed, file)
+
+        embed = LocEmbeds.delete.confirmation(location.data.mention)
+        dialogue = Dialogue(embed) 
+        submit_button = dialogue.add_button("Delete this location", ButtonStyle.danger)
+        submit_button.callback = delete_location
+
+        dialogue.add_close()
+        return await send_message(
+            ctx.interaction, 
+            embed, 
+            dialogue.view, 
+            ephemeral = True)
+
+    @delete_group.command(
+        name = "character", 
+        description = "Delete a Character.",
+        checks = [in_char_channel])
+    async def character(self, ctx: ApplicationContext):
+
+        rp = await Roleplay.load(ctx.guild_id)
+        assert rp is not None
+
+        character = await Character.load(ctx.channel_id)
+        assert character is not None
+        
+        async def delete_character(interaction: Interaction):
+
+            await interaction.respond("Sure thing!", ephemeral = True)
+
+            await character.delete()
+            embed, file = await CharEmbeds.delete.log(
+                character.data.name,
+                character.data.reference)
+            return await rp.notify_log(embed, file)
+
+        embed = CharEmbeds.delete.confirmation(character.data.mention)
+        dialogue = Dialogue(embed)
+        submit_button = dialogue.add_button(
+            label = "Delete this Character", 
+            style = ButtonStyle.danger)
+        submit_button.callback = delete_character
+
+        dialogue.add_close()
+        return await send_message(
+            ctx.interaction,
+            embed,
+            dialogue.view,
             ephemeral = True)
 
 def setup(prox):

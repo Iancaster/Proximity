@@ -13,6 +13,15 @@ from io import BytesIO
 class ErrorEmbeds:
 
     @staticmethod
+    def no_locations() -> Embed:
+
+        return text_embed(
+            title = "Not yet.",
+            description = "This command only works if there's Locations." + \
+                " Make some with `/create location` first.",
+            footer = "Then you'll be set.")
+
+    @staticmethod
     def non_admin() -> Embed:
 
         return text_embed(
@@ -42,7 +51,7 @@ class ErrorEmbeds:
         return text_embed(
             "Hold your horses, cowboy.",
             "This command is for Proximity roleplay servers, which this is not."
-                " You can make a server into a Prox RP by doing `/create Roleplay`"
+                " You can make a server into a Prox RP by doing `/create roleplay`"
                 " in it, once I'm there too. Assuming you've got the permissions," \
                 " of course.",
             "Or just head to your favorite roleplay and ask the staff switching over!")
@@ -51,10 +60,10 @@ class ErrorEmbeds:
     def channel_creation_err() -> Embed:
 
         return text_embed(
-            "Hm, that didn't work.",
-            "This only works with permission to create channels and/or webhooks." + \
-                " See about getting that corrected first.",
-            "Should just be as simple as granting a role with the permissions given.")
+            title = "Hm, that didn't work.",
+            description = "This only works with permission to create channels" + \
+                " and/or webhooks. See about getting that corrected first.",
+            footer = "Just provision a role with the proper permissions.")
 
     @staticmethod
     def non_location() -> Embed:
@@ -363,15 +372,36 @@ class UserEmbeds:
 class _CharDelete:
 
     @staticmethod
-    async def user(name: str, reference: str | None) -> tuple[Embed, File | None]:
+    def confirmation(mention: str) -> Embed:
+
+        return text_embed(
+            title = "Delete this Character?",
+            description = f"You're about to delete {mention} and their channel.",
+            footer = "This is irreversible, so make sure you really want to do this.")
+
+    @staticmethod
+    async def log(name: str, reference: str | None) -> tuple[Embed, File | None]:
 
         return await image_embed(
-            f"Character Deleted: {name}",
-            ("Character removed by user. They no longer exists."
+            title = f"Character Deleted: {name}",
+            description = ("Character removed by user. They no longer exist."
                 " Please verify that the channel was"
                 " deleted properly, because sometimes it can fail due to"
                 " external factors or lack of permissions."),
-            "Rest in peace. They can never be replaced...but you can always make a new one.",
+            footer = "Rest in peace. They can never be replaced...but you can always make a new one.",
+            thumbnail = True,
+            source = ImageSource.URL,
+            asset_str = reference)
+
+    @staticmethod
+    async def user(name: str, reference: str | None) -> tuple[Embed, File | None]:
+
+        return await image_embed(
+            title = f"So long.",
+            description = (f"There goes {name}. Please verify that the" +
+                " channel was deleted properly, because sometimes it" +
+                " can fail due to external factors or lack of permissions."),
+            footer = "Rest in peace. They can never be replaced...but you can always make a new one.",
             thumbnail = True,
             source = ImageSource.URL,
             asset_str = reference)
@@ -382,21 +412,148 @@ class _CharDelete:
         return await image_embed(
             f"Character Deleted: {char_name}",
             ("Character deleted by deleting their Character channel."
-                " If this was an accident, you can just recreate the"
-                " Character with `/create Character`. No worries."),
+                " If this was an accident, you can just remake the"
+                " Character with `/create character`. No worries."),
             "Unless it wasn't an accident at all. In which case...rest in peace.",
             thumbnail = True,
             source = ImageSource.URL,
             asset_str = reference)
 
-#class _CharCreate:
+class _CharCreate:
+
+    @staticmethod
+    def hit_limit(character_limit: int, end_date: dt) -> Embed:
+
+        return text_embed(
+            title = "Easy there.",
+            description = ("Looks like you're already at your limit of" + 
+                f" {character_limit} Characters. If you'd like more, think" + 
+                " about a subscription. Each roleplay starts with a free" +
+                f" week of subscription-- this one ended on {end_date.isoformat()}."),
+            footer = "Proceeds go straight towards server costs and feature" + \
+                " improvements.")
+
+    @staticmethod
+    def no_locations() -> Embed:
+
+        return text_embed(
+            title = "Nowhere to go.",
+            description = ("Characters need a Location to start in, and this"
+                " Roleplay doesn't have any yet. Make one with"
+                " `/create location` first."),
+            footer = "Then you can come back and populate it.")
+
+    @staticmethod
+    def set_details() -> Embed:
+
+        return text_embed(
+            title = "Someone new?",
+            description = ("You just give me their name, I'll do the rest." +
+                " You can include a" + 
+                " description and/or reference photo too, which doubles" + 
+                " as their profile pic."),
+            footer = "All of this can be edited later with /review character.")
+
+    @staticmethod
+    async def log(
+        char_data: CharacterData,
+        loc_data: LocationData
+    ) -> tuple[Embed, File | None]:
+
+        description = f"{char_data.mention} is starting in {loc_data.mention}."
+
+        if char_data.description:
+            description += ("\n\nThey have the following description, which is"
+                " visible to players who `/look` at them:"
+                "\n>>> ") + char_data.description
+
+        footer = "You can relocate them later with `/review character`."
+
+        return await image_embed(
+            title = f"New Character: {char_data.name}",
+            description = description,
+            footer = footer,
+            thumbnail = True,
+            source = ImageSource.URL,
+            asset_str = char_data.reference)
+
+    @staticmethod
+    async def user(
+        char_data: CharacterData,
+        loc_data: LocationData
+    ) -> tuple[Embed, File | None]:
+
+        description = (f"{char_data.char_mention} is ready and waiting in"
+            f" {loc_data.mention}. Anything posted in {char_data.mention} is"
+            " spoken as them--that's where the roleplay happens!")
+
+        if not char_data.description:
+            description += ("\n\nThis Character has no description yet, but you"
+                " can add one with `/review character`.")
+
+        else:
+            description += ("\n\nThis Character has the following description,"
+                " which is visible to players who `/look` at them:"
+                "\n>>> ") + char_data.description
+
+        if char_data.reference is None:
+            footer = "You can add a reference photo later with `/review character`."
+        else:
+            footer = "Great reference pic."
+
+        return await image_embed(
+            title = "Character made.",
+            description = description,
+            footer = footer,
+            thumbnail = True,
+            source = ImageSource.URL,
+            asset_str = char_data.reference)
+
+    @staticmethod
+    async def channel(
+        char_mention: str, 
+        loc_mention: str,
+        char_reference: str | None = None,
+        char_desc: str | None = None
+    ) -> tuple[Embed, File | None]:
+
+        description = (f"This is where {char_mention} lives. This is" +
+            " where you do your roleplay! You're starting off" +
+            f" in {loc_mention}." 
+            "\n - Use `/look` to examine your surroundings." +
+            "\n - `/move` to other Locations whenever you fancy." +
+            "\n - Messages sent here get proxied to nearby Characters," +
+                " and vice versa (you'll hear them when they talk back)." +
+            "\n - Start a message with `\\\\` to talk out-of-character," +
+                " to talk as yourself." +
+            "\n - Or start with a single `\\` if you want to keep your" +
+                " message private to just this channel.")
+
+        if char_desc:
+
+            description += ("\n\nAdditionally, this  Character has the" + 
+                " following description, which is visible to players" +
+                " who `/look` at them:\n>>> ") + char_desc
+
+        else:
+
+            description += "\n - This Character has no description set," + \
+                " but you can always ask a Host to change that for you."
+
+        return await image_embed(
+            title = "Welcome in.",
+            description = description,
+            footer = "Have fun storming the castle!",
+            thumbnail = True,
+            source = ImageSource.URL,
+            asset_str = char_reference)
 
 class _CharReview:
     ...
 
 class CharEmbeds:
     delete = _CharDelete
-    #create =
+    create = _CharCreate
     review = _CharReview 
 
 class _RouteCreate:
@@ -430,11 +587,11 @@ class _RouteCreate:
 
         return text_embed(
             title = "No new connections.",
-            description = ("`/create Route` is only for creating new Routes-- if you" +
+            description = ("`/create route` is only for creating new Routes-- if you" +
                 " already have a Route between this Location and another," +
                 " then this command won't affect it. If you want to overwrite" +
-                " a Route, you can use `/review Route` or just `/delete" +
-                " Route` and recreate."),
+                " a Route, you can use `/review route` or just `/delete" +
+                " route` and recreate."),
             footer = "Feel free to call the command again.")
 
     @staticmethod
@@ -528,7 +685,7 @@ class _LocDelete:
         return text_embed(
             title = "Can't delete this Location.",
             description = f"{mention} still has characters in it. Please move" + \
-                " them somewhere else first with `/review Character`.",
+                " them somewhere else first with `/review character`.",
             footer = "This is to prevent Characters from being stranded in " + \
                 "a nonexistant Location. Just imagine...")
 
@@ -593,7 +750,7 @@ class _LocDelete:
             f"Location Deleted: {name}",
             ("Deleted by deleting the Location channel."
                 " If this was an accident, you can just recreate the"
-                " Location with `/create Location`. No worries."),
+                " Location with `/create location`. No worries."),
             "Unless it wasn't an accident at all. In which case...rest in peace.",
             thumbnail = True,
             source = ImageSource.URL,
@@ -619,7 +776,7 @@ class _LocCreate:
             "All you need to provide is a name, and"
                 " I can make the Location and its channel. But if you like," \
                 " you can include a description and a reference photo.", 
-            "All of this can be edited later with /review Location.")
+            "All of this can be edited later with /review location.")
 
     @staticmethod
     async def log(
@@ -652,7 +809,7 @@ class _LocCreate:
         else:
             footer = "Pretty nifty reference photo."
 
-        footer += " Be sure to connect it to other Locations with /create Route."
+        footer += " Be sure to connect it to other Locations with /create route."
         
         return await image_embed(
             f"New Location: {name}",
@@ -669,13 +826,13 @@ class _LocCreate:
     ) -> tuple[Embed, File | None]:
 
         embed_description = ("Looking good! Connect this Location with a"
-            " `/create Route` so characters can move here-- unless you want"
-            " it only to be accessible when a Host uses `/review Character`"
+            " `/create route` so characters can move here-- unless you want"
+            " it only to be accessible when a Host uses `/review character`"
             " to place them here.\n\n")
 
         if not description:
             embed_description += ("This Location has no description" 
-                " yet, but you can add one with `/review Location`.")
+                " yet, but you can add one with `/review location`.")
             
         else:
             embed_description += ("This Location has the following" 
@@ -689,7 +846,7 @@ class _LocCreate:
             " you're posting as the Location itself...which could be cool, actually._)")
 
         if reference is None:
-            footer = "You can add a reference photo later with /review Location."
+            footer = "You can add a reference photo later with /review location."
         elif await reference_validator(reference) != CommitResult.SUCCESS:
             footer = ("Unfortunately, the reference photo you provided isn't valid.")
         else:
@@ -713,7 +870,7 @@ class _LocCreate:
 
         if not description:
             embed_description += ("This Location has no description" 
-                " yet, but a Host can add one with `/review Location`.")
+                " yet, but a Host can add one with `/review location`.")
             
         else:
             embed_description += ("This Location has the following" 
@@ -832,9 +989,9 @@ class _RoleplayCreate:
         return await image_embed(
             title = f"Roleplay Created: **{rp_name}**",
             description = ("Success! This server is now a Proximity Roleplay." +
-                " Start with `/create Location`. Do that a few times, then use" +
-                " `/create Route` so people can travel between the Locations." +
-                " Finally, use `/create Character` for each of your NPCs and players." + 
+                " Start with `/create location`. Do that a few times, then use" +
+                " `/create route` so people can travel between the Locations." +
+                " Finally, use `/create character` for each of your NPCs and players." + 
                 " And don't be afraid to ask for `/help`."),
             footer = "Let's get started!",
             thumbnail = True,
@@ -846,7 +1003,7 @@ class _RoleplayCreate:
 
         description = (f"This server is now registered for roleplay! First" 
             " things first: you've got to give your Characters some place to" 
-            " go. Start with `/create Location`.")
+            " go. Start with `/create location`.")
 
         match url_result:
 

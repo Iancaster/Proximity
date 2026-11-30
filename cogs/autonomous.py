@@ -34,7 +34,8 @@ class Autonomous(commands.Cog):
         if message.author == message.guild.me: # pyright: ignore[reportOptionalMemberAccess]
             return
             
-        if message.content and message.content[0] == "\\":
+        if message.content and message.content[0] == "\\" \
+            and (len(message.content) < 2 or message.content[1] != "\\"):
             return
 
         char_data = await character_repo.fetch(message.channel.id)
@@ -59,10 +60,25 @@ class Autonomous(commands.Cog):
                     file_stack.callback(file.close)
                     files.append(file)
 
+            if message.content[1] != "\\":
+
                 await message.delete(reason = "Proxied.")
                 await character.speak(
                     content = message.content,
                     files = files)
+
+            else:
+
+                location = await Location.load(char_data.location_id)
+                assert location is not None
+
+                await location.send_to_occupants(
+                    avatar_url = message.author.display_avatar.url,
+                    content = "\\" + message.content,
+                    username = message.author.display_name,
+                    files = files,
+                    exclude = [char_data.character_id])                
+                
             return
 
         loc_data = await location_repo.fetch(message.channel.id)
@@ -197,8 +213,7 @@ class Autonomous(commands.Cog):
             embed, file = await CharEmbeds.delete.auto(
                 character.data.name, 
                 character.data.reference)
-            await rp.notify_log(embed, file)
-            return
+            return await rp.notify_log(embed, file)
 
         location = await Location.load(channel.id)
         if location is None:
@@ -210,7 +225,7 @@ class Autonomous(commands.Cog):
             embed, file = await LocEmbeds.delete.auto(
                 location.data.name, 
                 location.data.reference)
-            await rp.notify_log(embed, file)
+            return await rp.notify_log(embed, file)
             
         return
 

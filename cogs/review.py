@@ -5,8 +5,8 @@ from discord import ApplicationContext, Interaction, MISSING, \
     InteractionContextType, InputTextStyle, ButtonStyle
 from discord.ext import commands
 from discord.commands import SlashCommandGroup
-from libraries.classes import in_text_channel, is_administrator, in_prox_rp, \
-    get_channel, Roleplay, Location, Character, Route
+from libraries.command_checks import in_prox_rp, in_location
+from libraries.classes import Roleplay, Location, Character, Route
 from data.database_handler import CommitResult
 from data.database_entries import (
     roleplay_repo, location_repo, character_repo, route_repo,
@@ -25,12 +25,133 @@ class ReviewCommands(commands.Cog):
         contexts = [InteractionContextType.guild],
         checks = [in_prox_rp])
 
-    @review_group.command(name = "location", description = "Examine or change the details of a Location.")
-    async def location(self, ctx: ApplicationContext):
+    @review_group.command(
+        name = "roleplay", 
+        description = "Look over the details of this roleplay, or change them.")
+    async def roleplay(self, ctx: ApplicationContext):
 
-        location = await Location.load(ctx.channel_id)
         rp = await Roleplay.load(ctx.guild_id)
         assert rp is not None
+
+        embed, file = await RoleplayEmbeds.review.overview(
+            rp_data = rp.data,
+            character_count = await rp.character_count,
+            location_count = await rp.location_count)
+
+        dialogue = Dialogue(embed, file, timeout_duration = 120)
+        details_popup = Popup(title = "Roleplay details")
+
+        # Modal nonsense
+        dialogue.add_channel_select(
+            label = "logging",
+            purpose = " for admin logs",
+            placeholder = "Change the log channel?",
+            min_values = 0)
+
+        details_popup.add_text(
+            label = "Title",
+            placeholder = "What should the roleplay be renamed to?",
+            min_length = 1,
+            max_length = 64,
+            value = rp.data.name)
+
+        details_popup.add_text(
+            label = "Description",
+            placeholder = "Have you got a better description in mind?",
+            min_length = 0,
+            max_length = 300,
+            required = False,
+            value = rp.data.description,
+            style = InputTextStyle.paragraph)
+
+        details_popup.add_text(
+            label = "Reference photo URL",
+            placeholder = "You can paste an Imgur link for your reference art or advert.",
+            min_length = 1,
+            max_length = 300,
+            required = False,
+            value = rp.data.reference,
+            style = InputTextStyle.paragraph)
+
+        details_popup.add_text(
+            label = "Maximum player count",
+            placeholder = "10 - Subscribe to increase this limit!",
+            required = False)
+
+        details_popup.add_text(
+            label = "Maximum location count",
+            placeholder = "10 - Subscribe to increase this limit!",
+            required = False)
+
+        details_button = dialogue.add_button(
+            label = "Edit roleplay details", 
+            style = ButtonStyle.blurple)
+        dialogue.add_modal(details_popup, details_button)
+
+        proposals = {
+            "log_channel_id" : dialogue.fields["logging"].get_value(),
+            "name" : dialogue.fields["Title"].get_value(),
+            "description" : dialogue.fields["Description"].get_value(),
+            "reference" : dialogue.fields["Reference photo URL"].get_value()}
+        
+        async def submit(interaction: Interaction):
+
+            url_results = await reference_validator(proposals["reference"])
+            if url_results != CommitResult.SUCCESS:
+                proposals["reference"] = None
+
+            old_rp_data = RoleplayData(**rp.data.__dict__.copy())
+            await rp.update(**proposals)
+
+            embed, file = await RoleplayEmbeds.review.user(
+                old_rp_data,
+                proposals,
+                rp.data)
+
+            await rp.notify_log(embed, file)
+            
+            dialogue.show_terminal(embed, file)
+            return await dialogue.refresh(interaction)
+
+        def should_disable_submit():
+            
+            if not dialogue.is_valid:
+                return True
+            
+            nonlocal proposals
+            proposals = {
+                "log_channel_id" : dialogue.fields["logging"].get_value(),
+                "name" : dialogue.fields["Title"].get_value(),
+                "description" : dialogue.fields["Description"].get_value(),
+                "reference" : dialogue.fields["Reference photo URL"].get_value()}
+
+            changes_proposed = {k : v for k, v in proposals.items() if v != getattr(rp.data, k)}
+            return not len(changes_proposed) > 0
+
+        submit_button = dialogue.add_button(label = "Submit", style = ButtonStyle.success)
+        submit_button.callback = submit
+        submit_button.disabled = True
+        submit_button.should_disable = should_disable_submit
+        dialogue.add_close()
+
+        return await send_message(
+            ctx.interaction,
+            embed,
+            dialogue.view,
+            file = file,
+            ephemeral = True)
+
+    @review_group.command(
+        name = "location", 
+        description = "Examine or change the details of a Location.",
+        checks = [in_location])
+    async def location(self, ctx: ApplicationContext):
+
+        rp = await Roleplay.load(ctx.guild_id)
+        assert rp is not None
+
+        location = await Location.load(ctx.channel_id)
+        assert location is not None
 
         async def add_components(curr_location: Location, curr_dialogue: Dialogue) -> None:
 
@@ -133,7 +254,7 @@ class ReviewCommands(commands.Cog):
             embed, file = await image_embed(
                 f"Reviewing {curr_location.data.mention}",
                 (f"**Occupants:** {occupants}" +
-                f"\n**Neighbors:** {neighbors_text or "None-- consider `/create Route`."}" + 
+                f"\n**Neighbors:** {neighbors_text or "None-- consider `/create route`."}" + 
                 f"\n**Reference:** " +
                     ("See below." if curr_location.data.reference else "None (yet). You should add one!") +
                 "**\nDescription:** " + loc_description),
@@ -152,38 +273,8 @@ class ReviewCommands(commands.Cog):
             await curr_dialogue.view.refresh_children()
             return curr_dialogue
 
-        if location is None:
 
-            dialogue = Dialogue(LocEmbeds.review.select_location())
-
-            channel_select = dialogue.add_channel_select(
-                label = "Pick a Location to review.",
-                purpose = "Location Choice",
-                placeholder = "#the-castle",
-                min_values = 1)
-
-            submit_button = dialogue.add_button("Select Location", ButtonStyle.success)
-
-            async def select(interaction: Interaction):
-                nonlocal dialogue, location
-                
-                location = await Location.load(channel_select.values[0].id)
-                assert location is not None
-
-                dialogue.view.clear_items()
-                dialogue = await review_location(location, dialogue)
-                await add_components(location, dialogue) # pyright: ignore[reportArgumentType]
-                return await dialogue.refresh(interaction)
-
-            submit_button.callback = select
-            location_ids = [loc.location_id for loc in await rp.locations]
-            submit_button.should_disable = (lambda : not channel_select.is_valid() or
-                channel_select.values[0].id not in location_ids)
-            
-            dialogue.add_close()
-
-        else:
-            dialogue = await review_location(location, curr_dialogue = None)
+        dialogue = await review_location(location, curr_dialogue = None)
 
         return await send_message(
             ctx.interaction,
@@ -660,121 +751,6 @@ class ReviewCommands(commands.Cog):
     # 		await review_character(result)
 
     # 	return
-
-    @review_group.command(name = "roleplay", description = "Look over the details of this roleplay.")
-    async def roleplay(self, ctx: ApplicationContext):
-
-        rp = await Roleplay.load(ctx.guild_id)
-        assert rp is not None
-
-        embed, file = await RoleplayEmbeds.review.overview(
-            rp_data = rp.data,
-            character_count = await rp.character_count,
-            location_count = await rp.location_count)
-
-        dialogue = Dialogue(embed, file, disable_timeout = True)
-        details_popup = Popup(title = "Roleplay details")
-
-        # Modal nonsense
-        dialogue.add_channel_select(
-            label = "logging",
-            purpose = " for admin logs",
-            placeholder = "Change the log channel?",
-            min_values = 0)
-
-        details_popup.add_text(
-            label = "Title",
-            placeholder = "What should the roleplay be renamed to?",
-            min_length = 1,
-            max_length = 64,
-            value = rp.data.name)
-
-        details_popup.add_text(
-            label = "Description",
-            placeholder = "Have you got a better description in mind?",
-            min_length = 0,
-            max_length = 300,
-            required = False,
-            value = rp.data.description,
-            style = InputTextStyle.paragraph)
-
-        details_popup.add_text(
-            label = "Reference photo URL",
-            placeholder = "You can paste an Imgur link for your reference art or advert.",
-            min_length = 1,
-            max_length = 300,
-            required = False,
-            value = rp.data.reference,
-            style = InputTextStyle.paragraph)
-
-        details_popup.add_text(
-            label = "Maximum player count",
-            placeholder = "10 - Subscribe to increase this limit!",
-            required = False)
-
-        details_popup.add_text(
-            label = "Maximum location count",
-            placeholder = "10 - Subscribe to increase this limit!",
-            required = False)
-
-        details_button = dialogue.add_button(
-            label = "Edit roleplay details", 
-            style = ButtonStyle.blurple)
-        dialogue.add_modal(details_popup, details_button)
-
-        proposals = {
-            "log_channel_id" : dialogue.fields["logging"].get_value(),
-            "name" : dialogue.fields["Title"].get_value(),
-            "description" : dialogue.fields["Description"].get_value(),
-            "reference" : dialogue.fields["Reference photo URL"].get_value()}
-        
-        async def submit(interaction: Interaction):
-
-            url_results = await reference_validator(proposals["reference"])
-            if url_results != CommitResult.SUCCESS:
-                proposals["reference"] = None
-
-            old_rp_data = RoleplayData(**rp.data.__dict__.copy())
-            await rp.update(**proposals)
-
-            embed, file = await RoleplayEmbeds.review.user(
-                old_rp_data,
-                proposals,
-                rp.data)
-
-            await rp.notify_log(embed, file)
-            
-            dialogue.current_embed, dialogue.current_file = embed, file
-            dialogue.view.clear_items()
-            return await dialogue.refresh(interaction)
-
-        def should_disable_submit():
-
-            nonlocal proposals
-            proposals = {
-                "log_channel_id" : dialogue.fields["logging"].get_value(),
-                "name" : dialogue.fields["Title"].get_value(),
-                "description" : dialogue.fields["Description"].get_value(),
-                "reference" : dialogue.fields["Reference photo URL"].get_value()}
-
-            if not dialogue.is_valid:
-                return True
-
-            changes_proposed = {k : v for k, v in proposals.items() if v != getattr(rp.data, k)}
-            return not len(changes_proposed) > 0
-
-        submit_button = dialogue.add_button(label = "Submit", style = ButtonStyle.success)
-        submit_button.callback = submit
-        submit_button.should_disable = should_disable_submit
-        dialogue.add_close()
-
-        await dialogue.view.refresh_children()
-        return await send_message(
-            ctx.interaction,
-            embed,
-            dialogue.view,
-            file = file,
-            ephemeral = True)
 
 def setup(prox):
     prox.add_cog(ReviewCommands(prox), override = True)

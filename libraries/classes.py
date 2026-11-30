@@ -3,7 +3,8 @@
 from io import BytesIO
 from datetime import datetime as dt
 from random import randint
-from typing import ClassVar, Self
+from typing import Self
+from asyncio import gather
 from networkx import DiGraph, ego_graph, draw_networkx_nodes, \
     draw_networkx_edges, shell_layout, draw_networkx_labels, shortest_path
 from matplotlib.pyplot import margins, gcf, tight_layout, \
@@ -27,51 +28,7 @@ from libraries.user_interface import reference_validator, \
     ellipticize, safe_del_channel, ASSETS_DIR
 from libraries.embed_templates import ErrorEmbeds
 
-
-async def in_text_channel(ctx: ApplicationContext) -> bool:
-
-    if not isinstance(ctx.channel, TextChannel):
-        embed = ErrorEmbeds.non_text_channel()
-        await ctx.respond(embed = embed, ephemeral = True)
-        return False
-    
-    return True
-
-async def in_prox_rp(ctx: ApplicationContext) -> bool:
-
-    if await roleplay_repo.exists(ctx.guild_id) != CommitResult.SUCCESS:
-        embed = ErrorEmbeds.non_prox_rp()
-        await ctx.respond(embed = embed, ephemeral = True)
-        return False
-
-    return True
-
-async def is_administrator(ctx: ApplicationContext) -> bool: # Revisit this once the bot is done.
-    
-    if not ctx.channel.permissions_for(ctx.author).administrator:
-        embed = ErrorEmbeds.non_admin()
-        await ctx.respond(embed = embed, ephemeral = True)
-        return False
-
-    return True
-
-async def in_location(ctx: ApplicationContext) -> bool:
-
-    if await location_repo.exists(ctx.channel_id) != CommitResult.SUCCESS:
-        embed = ErrorEmbeds.non_location()
-        await ctx.respond(embed = embed, ephemeral = True)
-        return False
-    
-    return True
-
-async def in_char_channel(ctx: ApplicationContext) -> bool:
-
-    if await character_repo.exists(ctx.channel_id) != CommitResult.SUCCESS:
-        embed = ErrorEmbeds.non_character()
-        await ctx.respond(embed = embed, ephemeral = True)
-        return False
-    
-    return True
+_webhooks: dict[int, Webhook] = {}
 
 class Relayable:
     """Methods for manipulating channels that relay, like Locations and Character channels."""
@@ -184,20 +141,19 @@ class Relayable:
     @staticmethod
     async def ensure_webhook(channel: TextChannel) -> Webhook:
 
-        webhook = await Relayable.find_webhook(channel)
+        hook = _webhooks.get(channel.id)
         
-        if webhook is None:
-            webhook = await Relayable.create_webhook(channel)
+        if hook is None:
+            hook = await Relayable.find_webhook(channel) or await Relayable.create_webhook(channel)
+            _webhooks[channel.id] = hook
 
-        return webhook
+        return hook
 
     @staticmethod
     async def find_webhook(channel: TextChannel) -> Webhook | None:
 
         user = get_bot().user
-
-        if user is None:
-            return None
+        assert user is not None
 
         try:
             webhooks = await channel.webhooks()
@@ -269,7 +225,7 @@ class Relayable:
                 allowed_mentions = AllowedMentions.none())
         
         except HTTPException:
-            cls.logger.error(f"Could not send message {message_details.__dict__}"
+            cls.logger.error(f"Could not send message {message_details}"
                 f" for channel {channel.name} in guild {channel.guild.name}.")
             return False
         
@@ -316,6 +272,7 @@ class Roleplay(RepoGetter[RoleplayData]):
     """Represents a guild (a.k.a. a server) that hosts a Prox roleplay."""
 
     _logger: Lumberjack = get_logger("Roleplay", console_level = 0)
+    repo_type = roleplay_repo
 
     def __init__(self, data: RoleplayData):
         self.data = data
@@ -417,6 +374,7 @@ class Roleplay(RepoGetter[RoleplayData]):
 class Location(RepoGetter[LocationData]):
 
     _logger: Lumberjack = get_logger("Location", console_level = 0)
+    repo_type = location_repo
 
     def __init__(self, data: LocationData):
         self.data = data
@@ -690,17 +648,19 @@ class Location(RepoGetter[LocationData]):
 
 class Route(RepoGetter[RouteData]):
 
+    repo_type = route_repo
+
     def __init__(self, data: RouteData):
         self.data = data
         return
 
     @classmethod
     async def create(cls, data: RouteData) -> Self | CommitResult:
-        return await cls._create(data, (data.from_id, data.to_id))
+        return await cls._create(data, data.from_id, data.to_id)
 
     @classmethod
     async def load(cls, from_id: int, to_id: int) -> Self | None:
-        return await cls._load((from_id, to_id))
+        return await cls._load(from_id, to_id)
 
     async def delete(self) -> CommitResult:
         return await route_repo.delete(self.data.from_id, self.data.to_id)
@@ -787,6 +747,7 @@ class Route(RepoGetter[RouteData]):
 class Character(RepoGetter[CharacterData]):
 
     _logger: Lumberjack = get_logger("Character", console_level = 0)
+    repo_type = character_repo
     
     def __init__(self, data: CharacterData):
         self.data = data

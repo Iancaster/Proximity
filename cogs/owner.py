@@ -8,7 +8,8 @@ from discord.utils import find
 from libraries.user_interface import text_embed, image_embed, \
     send_message, Dialogue, ImageSource
 from libraries.classes import Roleplay, Location, Character, \
-    Route, Relayable, in_text_channel
+    Route, Relayable
+from libraries.command_checks import in_text_channel
 from data.database_entries import RoleplayData, LocationData, \
     CharacterData, RouteData
 
@@ -187,7 +188,6 @@ class OwnerCommands(commands.Cog):
         await send_message(ctx.interaction, embed, file = image)
         return
 
-
     @commands.is_owner()
     @commands.slash_command(
         description = 'Unload and reload all the cogs.',
@@ -215,13 +215,20 @@ class OwnerCommands(commands.Cog):
     async def update(self, ctx: ApplicationContext):
 
         embed = text_embed(
-            "unused code!",
-            "how did you find this?",
-            "So, wish granted? This is as deleted as it gets.")
+            title = "Prototype finished!",
+            description = "After two years of dormancy, work on Proximity has" \
+                " resume-- and quietly reached a major milestone. I blame my" \
+                " career for the delay, but at the same time, I have my job to" \
+                " thank for giving me the coding experience necessary to complete" \
+                " the prototype. Proximity is now fully operational for player" \
+                " usage! Keep your eyes peeled for the following:" \
+                "\n - Opportunities to test the completely overhauled commands." \
+                "\n - Posts regarding how to use the finalized syntax and features." \
+                "\n - News regarding the final few commands as they get reimplemented." \
+                "\n - An invite to the first ever trial run game!",
+            footer = "And I bet you all thought this project was dead, huh?")
         dialogue = Dialogue(embed)
-        dialogue.add_close()
-        await send_message(ctx.interaction, embed, dialogue.view, ephemeral = True)
-        return
+        return await send_message(ctx.interaction, embed, dialogue.view, ephemeral = True)
     
     async def cog_command_error(self, ctx: ApplicationContext, error: Exception):
         
